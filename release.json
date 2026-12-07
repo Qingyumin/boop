@@ -1,0 +1,8 @@
+{
+  "app": "Boop",
+  "version": "6.0.0",
+  "githubRepo": "https://github.com/Qingyumin/boop",
+  "pagesUrl": "https://qingyumin.github.io/boop/",
+  "adminUrl": "https://qingyumin.github.io/boop/admin.html",
+  "relay": "https-sse-realtime"
+}

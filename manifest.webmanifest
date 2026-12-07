@@ -1,0 +1,18 @@
+{
+  "name": "Boop",
+  "short_name": "Boop",
+  "description": "实时打字同频气泡",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101015",
+  "theme_color": "#101015",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

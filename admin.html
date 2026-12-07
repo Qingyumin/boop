@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boop · 发布与注册后台</title>
+  <style>
+    :root {
+      --bg: #0B0B0E;
+      --surface: #14141B;
+      --surface-2: #1E1E28;
+      --border: rgba(255, 255, 255, 0.08);
+      --text-1: #F5F5F7;
+      --text-2: #9898A4;
+      --accent: #D4F872;
+      --accent-ink: #0E1204;
+      --online: #32D583;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px 64px;
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: var(--surface-2); border-radius: 14px; padding: 14px 16px; }
+    .stat-k { font-size: 12px; color: var(--text-2); }
+    .stat-v { font-size: 22px; font-weight: 600; margin-top: 4px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-1);
+      font-size: 14px;
+      outline: none;
+    }
+    .btn {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-ghost {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-1);
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-2);
+      font-size: 12px;
+    }
+    .pill.pick { cursor: pointer; height: 30px; }
+    .pill.pick.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--online); }
+    .dot.off { background: #5C5C68; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { color: var(--text-2); font-weight: 500; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: var(--accent); }
+    .msg { font-size: 13px; color: var(--accent); min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>Boop · 产品发布与注册后台</h1>
+      <div class="row">
+        <a class="btn-ghost" href="./" target="_blank">打开客户端</a>
+        <button class="btn-ghost" id="btn-refresh" type="button">刷新状态</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-k">发布渠道</div>
+        <div class="stat-v" id="st-channel" style="font-size:16px;">检测中</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">实时在线</div>
+        <div class="stat-v" id="st-online">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">已注册用户</div>
+        <div class="stat-v" id="st-users">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">活跃房间</div>
+        <div class="stat-v" id="st-rooms">0</div>
+      </div>
+    </div>
+
+    <!-- Section 1: Release Registration (GitHub Pages + LAN) -->
+    <div class="card">
+      <h2>1. 线上发布登记（GitHub Pages & 局域网）</h2>
+      <div id="release-links" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+      <form id="release-form" class="row">
+        <input id="rel-repo" style="flex:1;min-width:220px;" placeholder="GitHub 仓库地址 (如 https://github.com/Qingyumin/boop)" />
+        <input id="rel-pages" style="flex:1;min-width:240px;" placeholder="GitHub Pages 地址 (如 https://qingyumin.github.io/boop/)" />
+        <button class="btn" type="submit">登记发布地址</button>
+      </form>
+      <div class="msg" id="rel-msg" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Section 2: Register User / Colleague Invite Link -->
+    <div class="card">
+      <h2>2. 后台用户注册与专属直达码生成</h2>
+      <form id="reg-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="row">
+          <input id="reg-alias" style="width:220px;" maxlength="14" placeholder="输入同事昵称（如：阿泽）" required />
+          <button class="btn" type="submit">注册并生成专属链接</button>
+        </div>
+        <div class="row" id="reg-pills"></div>
+      </form>
+      <div class="msg" id="reg-result" style="margin-top:10px;word-break:break-all;"></div>
+
+      <h2 style="margin-top:20px;">已注册真实用户花名册</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>状态</th>
+            <th>昵称</th>
+            <th>UID</th>
+            <th>小胶囊</th>
+            <th>专属免登链接</th>
+          </tr>
+        </thead>
+        <tbody id="user-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Section 3: AI Gateway Config -->
+    <div class="card">
+      <h2>3. AI 破冰网关配置</h2>
+      <form id="ai-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+        <select id="ai-mode">
+          <option value="auto">Auto 自动回退</option>
+          <option value="cloud">Cloud 云端 API</option>
+          <option value="local">Local 本地 Ollama</option>
+          <option value="template">内置零延迟</option>
+        </select>
+        <input id="ai-url" placeholder="Base URL" />
+        <input id="ai-model" placeholder="Model" />
+        <input id="ai-key" type="password" placeholder="API Key (留空不改)" />
+        <button class="btn" type="submit">保存 AI 配置</button>
+      </form>
+      <div class="msg" id="ai-msg" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const TAGS = ["摸鱼", "冰美式", "刚散会", "拼奶茶", "落日飞车", "绝命毒师", "塞尔达", "羽毛球", "猫派"];
+    let picked = ["摸鱼", "冰美式"];
+    let pagesBase = location.origin + location.pathname.replace(/admin\.html$/, "");
+    let isStaticCloud = false;
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderTagPicks() {
+      document.getElementById("reg-pills").innerHTML = TAGS.map((t) => {
+        const on = picked.includes(t);
+        return `<span class="pill pick ${on ? "on" : ""}" data-t="${t}">${t}</span>`;
+      }).join("");
+    }
+    document.getElementById("reg-pills").addEventListener("click", (e) => {
+      const el = e.target.closest("[data-t]");
+      if (!el) return;
+      const t = el.dataset.t;
+      if (picked.includes(t)) { if (picked.length > 1) picked = picked.filter((x) => x !== t); }
+      else { if (picked.length >= 4) picked.shift(); picked.push(t); }
+      renderTagPicks();
+    });
+    renderTagPicks();
+
+    async function load() {
+      try {
+        const res = await fetch("./api/admin/ai", { cache: "no-store" });
+        if (!res.ok) throw new Error("static");
+        const d = await res.json();
+        isStaticCloud = false;
+
+        document.getElementById("st-channel").textContent = "Node + Pages 双端";
+        document.getElementById("st-online").textContent = d.realOnlineCount;
+        document.getElementById("st-users").textContent = d.registeredTotal;
+        document.getElementById("st-rooms").textContent = d.activeRooms;
+
+        const rel = d.releaseMeta || {};
+        if (rel.pagesUrl) pagesBase = rel.pagesUrl;
+        document.getElementById("rel-repo").value = rel.githubRepo || "";
+        document.getElementById("rel-pages").value = rel.pagesUrl || "";
+
+        const lanHtml = (d.lanUrls || []).map((u) => `<div>局域网：<a class="mono" href="${u.url}" target="_blank">${u.url}</a></div>`).join("");
+        const pagesHtml = rel.pagesUrl ? `<div>GitHub Pages 公网：<a class="mono" href="${esc(rel.pagesUrl)}" target="_blank">${esc(rel.pagesUrl)}</a></div>` : "";
+        document.getElementById("release-links").innerHTML = pagesHtml + lanHtml;
+
+        const tbody = document.getElementById("user-tbody");
+        tbody.innerHTML = (d.users || []).map((u) => {
+          const base = rel.pagesUrl || ((d.lanUrls && d.lanUrls[0]) ? d.lanUrls[0].url + "/" : pagesBase);
+          const link = `${base.replace(/\/?$/, "/")}?invite=${encodeURIComponent(u.uid + ":" + u.authToken + ":" + u.alias)}`;
+          return `
+            <tr>
+              <td><span class="pill"><span class="dot ${u.online ? "" : "off"}"></span>${u.online ? "在线" : "离线"}</span></td>
+              <td style="font-weight:600;">${esc(u.alias)}</td>
+              <td class="mono">${esc(u.uid)}</td>
+              <td>${(u.tags || []).map((t) => `<span class="pill" style="margin-right:4px;">${esc(t)}</span>`).join("")}</td>
+              <td><button class="btn-ghost" type="button" data-copy="${esc(link)}">复制专属链接</button></td>
+            </tr>
+          `;
+        }).join("");
+
+        const cfg = d.aiStatus?.config || {};
+        document.getElementById("ai-mode").value = cfg.providerMode || "auto";
+        document.getElementById("ai-url").value = cfg.cloudBaseUrl || "";
+        document.getElementById("ai-model").value = cfg.cloudModel || "";
+      } catch (_) {
+        // Running directly on GitHub Pages static site
+        isStaticCloud = true;
+        const manifest = await fetch("./release.json").then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+        pagesBase = manifest.pagesUrl || (location.origin + location.pathname.replace(/admin\.html$/, ""));
+        document.getElementById("st-channel").textContent = "GitHub Pages 云端";
+        document.getElementById("rel-repo").value = manifest.githubRepo || "";
+        document.getElementById("rel-pages").value = pagesBase;
+        document.getElementById("release-links").innerHTML = `<div>GitHub Pages 线上地址：<a class="mono" href="${esc(pagesBase)}" target="_blank">${esc(pagesBase)}</a></div>`;
+        renderCloudLocalRoster();
+      }
+    }
+
+    function renderCloudLocalRoster() {
+      const list = JSON.parse(localStorage.getItem("boop6_admin_roster") || "[]");
+      document.getElementById("st-users").textContent = list.length;
+      document.getElementById("user-tbody").innerHTML = list.map((u) => {
+        const link = `${pagesBase.replace(/\/?$/, "/")}?invite=${encodeURIComponent(u.uid + ":" + u.authToken + ":" + u.alias)}`;
+        return `
+          <tr>
+            <td><span class="pill">已签发</span></td>
+            <td style="font-weight:600;">${esc(u.alias)}</td>
+            <td class="mono">${esc(u.uid)}</td>
+            <td>${(u.tags || []).map((t) => `<span class="pill" style="margin-right:4px;">${esc(t)}</span>`).join("")}</td>
+            <td><button class="btn-ghost" type="button" data-copy="${esc(link)}">复制专属链接</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("user-tbody").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-copy]");
+      if (!b) return;
+      navigator.clipboard?.writeText(b.dataset.copy).catch(() => {});
+      b.textContent = "已复制";
+      setTimeout(() => (b.textContent = "复制专属链接"), 1500);
+    });
+
+    document.getElementById("release-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const githubRepo = document.getElementById("rel-repo").value.trim();
+      const pagesUrl = document.getElementById("rel-pages").value.trim();
+      if (!isStaticCloud) {
+        await fetch("./api/admin/release", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ githubRepo, pagesUrl, registeredAt: Date.now() })
+        });
+      }
+      document.getElementById("rel-msg").textContent = "已登记线上发布信息";
+      load();
+    });
+
+    document.getElementById("reg-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alias = document.getElementById("reg-alias").value.trim();
+      if (!alias) return;
+      let user;
+      if (!isStaticCloud) {
+        const r = await fetch("./api/admin/register-user", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ alias, tags: picked })
+        }).then((x) => x.json());
+        if (!r.ok) { document.getElementById("reg-result").textContent = r.error; return; }
+        user = r.user;
+      } else {
+        user = {
+          uid: "u_" + Math.random().toString(36).slice(2, 10),
+          authToken: "cloud_" + Math.random().toString(36).slice(2, 12),
+          alias,
+          tags: [...picked]
+        };
+        const list = JSON.parse(localStorage.getItem("boop6_admin_roster") || "[]");
+        list.unshift(user);
+        localStorage.setItem("boop6_admin_roster", JSON.stringify(list));
+      }
+      const link = `${pagesBase.replace(/\/?$/, "/")}?invite=${encodeURIComponent(user.uid + ":" + user.authToken + ":" + user.alias)}`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      document.getElementById("reg-alias").value = "";
+      document.getElementById("reg-result").textContent = `已为「${user.alias}」注册并复制直达链接：${link}`;
+      load();
+    });
+
+    document.getElementById("ai-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isStaticCloud) {
+        document.getElementById("ai-msg").textContent = "云端静态模式默认启用双人胶囊破冰引擎";
+        return;
+      }
+      const r = await fetch("./api/ai/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          providerMode: document.getElementById("ai-mode").value,
+          cloudBaseUrl: document.getElementById("ai-url").value,
+          cloudModel: document.getElementById("ai-model").value,
+          cloudApiKey: document.getElementById("ai-key").value
+        })
+      }).then((x) => x.json());
+      document.getElementById("ai-msg").textContent = r.ok ? "AI 配置已保存" : r.error;
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", load);
+    load();
+  </script>
+</body>
+</html>
