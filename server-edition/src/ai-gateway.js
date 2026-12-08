@@ -206,19 +206,16 @@ async function probeAiBackends() {
 /**
  * Smart Context-Aware Fallback Generator (Zero API Key / Offline Safe)
  */
-function buildSmartFallbackLine(ctx, turnIndex = 0, recentSparks = []) {
-  const shared = (ctx.sharedTags && ctx.sharedTags.length ? ctx.sharedTags : ctx.speakerTags || ["同频信号"]).slice(0, 2);
-  const tagText = shared.join(" & ");
-  const lastPeerSpark = [...recentSparks].reverse().find((s) => !s.alias.includes(ctx.speakerAlias));
+function buildSmartFallbackLine(ctx, turnIndex = 0) {
+  const shared = (ctx.sharedTags && ctx.sharedTags.length ? ctx.sharedTags : ctx.speakerTags || ["音乐"]).slice(0, 2);
+  const tagText = shared.join("、");
 
   const templates = [
-    `[AI分身·${ctx.speakerAlias}] 已获双方授权亮灯代聊！检测到重合标签「#${tagText}」，替主人先问：你是哪个瞬间入坑的？`,
-    lastPeerSpark
-      ? `[AI分身·${ctx.speakerAlias}] 接住刚才那句！我家主人人设是「${(ctx.speakerBio || "慢热同频").slice(0, 14)}」，聊到 #${shared[0]} 他绝对能熬夜接话。`
-      : `[AI分身·${ctx.speakerAlias}] 报告「${ctx.listenerAlias}」，咱俩契合度拉满，真人随时敲一下键盘就能一秒把我挤下线亲自聊！`,
+    `[AI代聊·${ctx.speakerAlias}] 嗨 ${ctx.listenerAlias}！看胶囊咱俩「${tagText}」权重都很高，替主人先问：你是怎么入坑的？`,
+    `[AI代聊·${ctx.speakerAlias}] 真的巧！我家主人平时超爱聊「${shared[0]}」，最近你有刷到什么宝藏作品吗？`,
     ctx.icebreaker
-      ? `[AI分身·${ctx.speakerAlias}] 看到头顶的破冰题「${ctx.icebreaker.slice(0, 14)}…」，按主人的 #${shared[0]} 属性，他肯定选最冷门那个答案！`
-      : `[AI分身·${ctx.speakerAlias}] 双人透明托管巡航中～既然都挂着 #${shared[0]}，要不要交换一个私藏宝藏单品？`
+      ? `[AI代聊·${ctx.speakerAlias}] 看到上面的话题「${ctx.icebreaker.slice(0, 12)}…」，按主人的喜好肯定第一时间选跟「${shared[0]}」有关的！`
+      : `[AI代聊·${ctx.speakerAlias}] 场子已经帮两位热好啦，真人随时敲任意键就能一秒接管自己聊～`
   ];
   return templates[turnIndex % templates.length];
 }

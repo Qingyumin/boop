@@ -1,4 +1,4 @@
-const CACHE_NAME = "boop-v6-shell";
+const CACHE_NAME = "boop-v6.1-shell";
 const SHELL_FILES = ["./", "./index.html", "./style.css", "./app.js", "./icon.svg", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

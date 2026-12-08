@@ -37,9 +37,10 @@ const MIME_TYPES = {
 };
 
 const TAG_CATALOG = [
-  { id: "vibe", name: "此刻", tags: ["摸鱼", "冰美式", "刚散会", "拼奶茶", "白噪音", "夜猫子"] },
-  { id: "taste", name: "偏好", tags: ["落日飞车", "绝命毒师", "王家卫", "坂本龙一", "黑镜", "吉卜力"] },
-  { id: "play", name: "玩乐", tags: ["塞尔达", "博德之门", "小丑牌", "羽毛球", "徒步", "猫派"] }
+  { id: "music", name: "音乐", tags: ["落日飞车", "坂本龙一", "周杰伦", "摇滚现场", "黑胶爵士"] },
+  { id: "screen", name: "影视", tags: ["绝命毒师", "王家卫", "吉卜力", "科幻迷", "悬疑推理"] },
+  { id: "game", name: "游戏", tags: ["塞尔达", "博德之门", "艾尔登法环", "小丑牌", "Steam独立"] },
+  { id: "life", name: "生活运动", tags: ["羽毛球", "徒步露营", "手冲咖啡", "摄影扫街", "撸猫派"] }
 ];
 
 const ICEBREAKER_DECK = [
@@ -48,6 +49,37 @@ const ICEBREAKER_DECK = [
   "耳机里最舍不得切走的一首歌？",
   "最近哪一瞬间让你觉得很治愈？"
 ];
+
+function getCapsuleWeights(tags = []) {
+  const n = tags.length;
+  if (!n) return [];
+  const raw = tags.map((_, i) => Math.max(1, n - i + 0.6));
+  const sum = raw.reduce((a, b) => a + b, 0);
+  const pcts = raw.map((w) => Math.round((w / sum) * 100));
+  const diff = 100 - pcts.reduce((a, b) => a + b, 0);
+  pcts[0] += diff;
+  return pcts;
+}
+
+function computeResonance(tagsA = [], tagsB = []) {
+  if (!tagsA.length || !tagsB.length) return { score: 0, sharedTags: [] };
+  const wA = getCapsuleWeights(tagsA);
+  const wB = getCapsuleWeights(tagsB);
+  const mapA = new Map(tagsA.map((t, i) => [t, wA[i]]));
+  const mapB = new Map(tagsB.map((t, i) => [t, wB[i]]));
+  const sharedTags = tagsA.filter((t) => mapB.has(t));
+  if (!sharedTags.length) return { score: 18, sharedTags: [] };
+
+  let hitA = 0;
+  let hitB = 0;
+  for (const t of sharedTags) {
+    hitA += mapA.get(t) || 0;
+    hitB += mapB.get(t) || 0;
+  }
+  const weightedOverlap = Math.round((hitA + hitB) / 2);
+  const score = Math.min(99, Math.max(35, 32 + Math.round(weightedOverlap * 0.72)));
+  return { score, sharedTags };
+}
 
 // Live Real-Human State
 const rooms = new Map();             // roomCode -> Room
@@ -67,17 +99,6 @@ function getLanUrls() {
     }
   }
   return urls;
-}
-
-function computeResonance(tagsA = [], tagsB = [], peerVibe = 5.0) {
-  const setA = new Set(tagsA);
-  const setB = new Set(tagsB);
-  const sharedTags = [...setA].filter((t) => setB.has(t));
-  const unionSize = new Set([...setA, ...setB]).size || 1;
-  const jaccard = sharedTags.length / unionSize;
-  const vibeBonus = Math.max(0, (peerVibe - 4.2) * 8);
-  const raw = 60 + Math.round(jaccard * 32) + Math.min(16, sharedTags.length * 7) + Math.round(vibeBonus);
-  return { score: Math.max(60, Math.min(99, raw)), sharedTags };
 }
 
 /**
@@ -842,10 +863,38 @@ function handleClientMessage(client, msg) {
 
     if (room.aiConsent.has(otherSeat)) {
       room.aiDelegatedSeats.add(otherSeat);
-      broadcastAiState(room, "两位真人均已授权！透明可视 AI 分身已启动（敲任意键即刻收回）");
+      broadcastAiState(room, "双方已接受，AI 机器人正在托管代聊（按任意键随时接管）");
       runRoomAiLoop(room);
     } else {
-      broadcastAiState(room, `${client.alias} 请求开启「双人可视 AI 托管」，等待 ${otherPeer.alias} 点击同意`);
+      broadcastAiState(room, `${client.alias} 申请开启 AI 机器人托管`);
+      safeSend(otherPeer, {
+        type: "ai_invite",
+        fromSeat: client.seat,
+        fromAlias: client.alias,
+        sharedTags: computeResonance(client.tags, otherPeer.tags).sharedTags
+      });
+    }
+    return;
+  }
+
+  if (msg.type === "respond_ai_copilot") {
+    const otherSeat = client.seat === "A" ? "B" : "A";
+    const otherPeer = room.seats.get(otherSeat);
+    if (!msg.accept) {
+      room.aiConsent.clear();
+      room.aiDelegatedSeats.clear();
+      stopRoomAiLoop(room);
+      broadcastAiState(room, `${client.alias} 暂未开启 AI 托管`);
+      return;
+    }
+    if (otherPeer) {
+      room.aiConsent.add("A");
+      room.aiConsent.add("B");
+      room.aiDelegatedSeats.add("A");
+      room.aiDelegatedSeats.add("B");
+      room.aiTurnCount = 0;
+      broadcastAiState(room, "已接受！双方 AI 机器人开始自动托管对聊");
+      runRoomAiLoop(room);
     }
     return;
   }

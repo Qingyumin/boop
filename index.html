@@ -14,7 +14,7 @@
 
   <main class="app-shell" id="app-shell">
     <!-- =================================================================
-         VIEW 0: MINIMAL ONBOARDING (名字 + 小胶囊 + 进入)
+         VIEW 0: MINIMAL ONBOARDING (名字 + 兴趣权重胶囊 + 进入)
          ================================================================= -->
     <section id="view-onboard" class="view">
       <div class="onboard-screen">
@@ -25,23 +25,26 @@
           <span>Boop</span>
         </div>
 
-        <form id="onboard-form" class="onboard-main">
+        <form id="onboard-form" class="onboard-main" style="gap:20px;margin-top:12px;">
           <h1 class="onboard-title">我是</h1>
           <input id="ob-alias" class="name-input" type="text" maxlength="14" placeholder="输入名字或代号" autocomplete="off" required />
 
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:600;color:#9898A4;">兴趣胶囊 · 按先后计算匹配占比</span>
+          </div>
           <div class="capsule-cloud" id="ob-pills"></div>
 
-          <div style="margin-top:8px;">
+          <div style="margin-top:4px;">
             <button type="submit" class="btn-primary">进入</button>
           </div>
         </form>
 
-        <div style="height:12px;"></div>
+        <div style="height:8px;"></div>
       </div>
     </section>
 
     <!-- =================================================================
-         VIEW 1: HONK SINGLE-SCREEN LOBBY (小胶囊筛选 + 真人列表 + 底部双键)
+         VIEW 1: HONK SINGLE-SCREEN LOBBY (兴趣胶囊筛选 + 匹配分值列表)
          ================================================================= -->
     <section id="view-lobby" class="view">
       <header class="top-bar">
@@ -57,8 +60,9 @@
             <span class="dot"></span>
             <span id="online-count-label">1 在线</span>
           </span>
-          <button id="btn-edit-me" type="button" class="pill pill-sm" aria-label="编辑名片">
+          <button id="btn-edit-me" type="button" class="pill pill-sm" aria-label="编辑兴趣胶囊">
             <span id="my-name-pill">我</span>
+            <span style="opacity:0.65;">· 兴趣</span>
           </button>
         </div>
       </header>
@@ -76,19 +80,20 @@
 
       <footer class="lobby-footer">
         <button id="btn-quick-match" type="button" class="btn-primary" style="height:48px;">
-          <span id="match-label">随机偶遇</span>
+          <span id="match-label">按兴趣匹配</span>
         </button>
         <button id="btn-open-room-sheet" type="button" class="btn-ghost" style="height:48px;">房间号</button>
       </footer>
     </section>
 
     <!-- =================================================================
-         VIEW 2: HONK TWO-BUBBLE STAGE (上对方 · 下自己 · 零发送键)
+         VIEW 2: HONK TWO-BUBBLE STAGE (清晰退出房间 + AI 机器人托管 + 双气泡)
          ================================================================= -->
     <section id="view-live" class="view">
       <header class="room-bar">
-        <button id="btn-leave" type="button" class="icon-btn" aria-label="返回">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <button id="btn-leave" type="button" class="btn-exit-room" aria-label="退出房间">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span>退出房间</span>
         </button>
 
         <div class="room-peer">
@@ -97,8 +102,8 @@
           <span id="room-code-badge" class="room-code-cap" title="点击复制房间链接">#0000</span>
         </div>
 
-        <button id="btn-keep" type="button" class="icon-btn" aria-label="互存好友" title="点亮互存">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <button id="btn-keep" type="button" class="ctrl-pill" style="height:34px;padding:0 10px;" aria-label="互存好友">
+          <span>收藏</span>
         </button>
       </header>
 
@@ -106,6 +111,7 @@
         <!-- Top Bubble: Peer Live Stream -->
         <div class="bubble-peer" id="peer-bubble" data-mood="normal">
           <div id="topic-pill" class="topic-pill-bar hidden"></div>
+          <div id="ai-peer-badge" class="ai-live-badge hidden">AI 机器人托管中</div>
           <div id="ghost-line" class="prev-ghost hidden"></div>
 
           <div class="peer-live-words muted" id="peer-words-wrap">
@@ -119,7 +125,7 @@
         <div class="honk-controls">
           <div class="ctrl-group">
             <button id="btn-topic" type="button" class="ctrl-pill">换话题</button>
-            <button id="btn-ai" type="button" class="ctrl-pill">AI 破冰</button>
+            <button id="btn-ai" type="button" class="ctrl-pill">AI 托管</button>
             <button id="btn-nudge" type="button" class="ctrl-pill" aria-label="戳一戳">戳一戳</button>
           </div>
 
@@ -134,7 +140,7 @@
         </div>
 
         <!-- Bottom Bubble: Self Live Input -->
-        <div class="bubble-self" id="self-bubble">
+        <div class="bubble-self" id="self-bubble" style="position:relative;">
           <div class="self-top">
             <div class="mood-switch">
               <button type="button" class="mood-btn active" data-mood="normal">正常</button>
@@ -155,15 +161,18 @@
     </section>
 
     <!-- =================================================================
-         SHEET 1: EDIT MY CAPSULE TAGS & NAME
+         SHEET 1: EDIT MY INTEREST CAPSULES & WEIGHTS
          ================================================================= -->
     <div id="me-modal" class="modal-mask hidden">
-      <div class="sheet">
+      <div class="sheet" style="max-height:86dvh;overflow-y:auto;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size:16px;font-weight:600;">我的胶囊</span>
+          <div>
+            <div style="font-size:16px;font-weight:600;">兴趣胶囊与匹配权重</div>
+            <div style="font-size:12px;color:#9898A4;margin-top:2px;">先选的兴趣占比更高，用于计算契合分</div>
+          </div>
           <button id="btn-save-me" type="button" class="btn-boop" style="height:34px;">完成</button>
         </div>
-        <input id="edit-alias" class="name-input" style="height:48px;font-size:16px;" type="text" maxlength="14" />
+        <input id="edit-alias" class="name-input" style="height:46px;font-size:16px;" type="text" maxlength="14" />
         <div id="edit-pills" class="capsule-cloud"></div>
       </div>
     </div>
@@ -202,6 +211,23 @@
         </div>
         <div id="call-out-btns" class="dialog-actions hidden" style="grid-template-columns:1fr;">
           <button id="btn-cancel-call" type="button" class="btn-ghost">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         MODAL 4: MUTUAL AI BOT HANDOVER INVITE (对方点击「接受」立即启动 AI 托管)
+         ================================================================= -->
+    <div id="ai-invite-modal" class="modal-mask center hidden">
+      <div class="dialog-card">
+        <div class="brand-mark" style="width:44px;height:44px;border-radius:50%;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg>
+        </div>
+        <div id="ai-invite-title" style="font-size:17px;font-weight:600;">对方邀请开启 AI 机器人托管</div>
+        <div style="font-size:13px;color:#9898A4;">接受后将由双方 AI 机器人结合共同兴趣自动打字代聊，敲任意键随时接管</div>
+        <div class="dialog-actions">
+          <button id="btn-ai-decline" type="button" class="btn-ghost">暂不</button>
+          <button id="btn-ai-accept" type="button" class="btn-primary" style="height:44px;">接受托管</button>
         </div>
       </div>
     </div>
