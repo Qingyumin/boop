@@ -1,11 +1,14 @@
-﻿{
-    "highlights":  [
-                       "Fresh Minimalist UI + Underlined Category Tabs vs Rounded Tag Chips",
-                       "Auto Real GPS + IP Geolocation + Exact 100m/km Haversine Distance",
-                       "Pop-Zoom Burst Interactive Stickers (Pat, Cheers, Heart, Hug, High5, Poke)",
-                       "Triple-Redundant WSS MQTT Mesh + Compact Avatar Sync (Fixes Asymmetric Visibility \u0026 Room Wait)",
-                       "Scalable Swimming Star Graph (Top-10 Hero Avatars + 11+ Rotating Star Dots)"
-                   ],
-    "version":  "8.0.0",
-    "releasedAt":  "2026-12-08T16:24:13.6985235+08:00"
+{
+  "app": "Boop",
+  "version": "8.5.0",
+  "githubRepo": "https://github.com/Qingyumin/boop",
+  "pagesUrl": "https://qingyumin.github.io/boop/",
+  "adminUrl": "https://qingyumin.github.io/boop/admin.html",
+  "relay": "triple-wss-mqtt-mesh",
+  "features": [
+    "dual-chat-modes-boop-and-wechat",
+    "borderless-pure-emoji-pop-zoom",
+    "collapsible-20-reaction-drawer-and-fullscreen-fx",
+    "zero-overlap-flex-stage-and-topic-bar"
+  ]
 }

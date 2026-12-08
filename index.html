@@ -131,11 +131,17 @@
         </div>
       </header>
 
-      <!-- Clean Dual View Mode Row + Live GPS Badge -->
+      <!-- Clean Dual View Mode Row + Preferred Chat Mode + Live GPS Badge -->
       <div class="lobby-mode-row">
-        <div class="mode-seg" role="tablist">
-          <button type="button" class="mode-seg-btn active" data-lobby-mode="graph">星图</button>
-          <button type="button" class="mode-seg-btn" data-lobby-mode="list">列表</button>
+        <div class="lobby-mode-left">
+          <div class="mode-seg" role="tablist" aria-label="视图切换">
+            <button type="button" class="mode-seg-btn active" data-lobby-mode="graph">星图</button>
+            <button type="button" class="mode-seg-btn" data-lobby-mode="list">列表</button>
+          </div>
+          <div class="mode-seg" id="lobby-chat-mode-seg" role="tablist" aria-label="聊天模式偏好">
+            <button type="button" class="mode-seg-btn active" data-pref-chat-mode="boop" title="回车翻篇不留痕">噗噗</button>
+            <button type="button" class="mode-seg-btn" data-pref-chat-mode="chat" title="像微信一样互聊留记录">畅聊</button>
+          </div>
         </div>
         <button id="my-loc-badge" type="button" class="loc-chip" title="点击刷新定位"></button>
       </div>
@@ -167,7 +173,7 @@
     </section>
 
     <!-- =================================================================
-         VIEW 2: TWO-BUBBLE LIVE STAGE (退出房间 + AI托管 + 突然放大互动贴纸 & 全屏烟花炸弹)
+         VIEW 2: DUAL-MODE LIVE STAGE (噗噗瞬时翻篇 ⇄ 微信式畅聊留痕 + 无边框纯表情弹射 + 防遮挡话题条)
          ================================================================= -->
     <section id="view-live" class="view">
       <header class="room-bar">
@@ -184,51 +190,106 @@
         </div>
 
         <div class="top-actions">
-          <button id="btn-keep" type="button" class="ctrl-pill" style="height:32px;padding:0 10px;" aria-label="互存好友">
+          <div class="mode-seg mode-seg-sm" id="room-chat-mode-seg" role="tablist" aria-label="房间聊天模式">
+            <button type="button" class="mode-seg-btn active" data-room-chat-mode="boop" title="回车翻篇 · 瞬时噗噗">噗噗</button>
+            <button type="button" class="mode-seg-btn" data-room-chat-mode="chat" title="保留记录 · 微信式互聊">畅聊</button>
+          </div>
+          <button id="btn-keep" type="button" class="ctrl-pill" style="height:30px;padding:0 9px;font-size:12px;" aria-label="互存好友">
             <span>收藏</span>
           </button>
-          <button type="button" class="theme-btn js-toggle-theme" style="width:32px;height:32px;" aria-label="切换主题">
+          <button type="button" class="theme-btn js-toggle-theme" style="width:30px;height:30px;" aria-label="切换主题">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.43-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h1.99c3.05 0 5.55-2.5 5.55-5.55C21.96 6.01 17.46 2 12 2z"/></svg>
           </button>
         </div>
       </header>
 
-      <div class="honk-stage">
-        <!-- Top Bubble: Peer Live Stream -->
+      <!-- Dedicated Non-Overlapping Topic Banner (NEVER covers live typing words!) -->
+      <div id="room-topic-bar" class="room-topic-bar hidden">
+        <span class="topic-spark-icon">✦</span>
+        <span id="topic-pill" class="topic-pill-text"></span>
+        <button id="btn-close-topic" type="button" class="topic-close-btn" aria-label="收起话题">×</button>
+      </div>
+
+      <div class="honk-stage" id="honk-stage" data-chat-mode="boop">
+        <!-- MODE A: Top Bubble (Honk Zero-Send Ephemeral Stream) -->
         <div class="bubble-peer" id="peer-bubble" data-mood="normal">
-          <div id="topic-pill" class="topic-pill-bar hidden"></div>
-          <div id="ai-peer-badge" class="ai-live-badge hidden">AI 托管中</div>
-          <div id="ghost-line" class="prev-ghost hidden"></div>
-
-          <div class="peer-live-words muted" id="peer-words-wrap">
-            <span id="peer-words">正在连接对方...</span><span id="peer-ime" class="ime-span hidden"></span><span id="peer-caret" class="caret hidden"></span>
+          <div class="peer-bubble-head">
+            <div id="ghost-line" class="prev-ghost hidden"></div>
           </div>
 
-          <div id="peer-state-tag" class="peer-foot-tag hidden">正在回删</div>
-        </div>
+          <div class="peer-bubble-body">
+            <div class="peer-live-words muted" id="peer-words-wrap">
+              <span id="peer-words">正在连接对方...</span><span id="peer-ime" class="ime-span hidden"></span><span id="peer-caret" class="caret hidden"></span>
+            </div>
+          </div>
 
-        <!-- Middle Clean Controls -->
-        <div class="honk-controls">
-          <div class="ctrl-group">
-            <button id="btn-topic" type="button" class="ctrl-pill">换话题</button>
-            <button id="btn-ai" type="button" class="ctrl-pill">AI 托管</button>
-            <button id="btn-nudge" type="button" class="ctrl-pill">戳一戳</button>
+          <div class="peer-bubble-foot">
+            <span id="ai-peer-badge" class="ai-live-badge hidden">AI 托管中</span>
+            <span id="peer-state-tag" class="peer-foot-tag hidden">正在回删</span>
           </div>
         </div>
 
-        <!-- Shared Reaction Strip: Pop-Zoom Stickers + Full-Screen Firework/Bomb -->
-        <div class="reaction-tray" id="reaction-tray" aria-label="互动表情">
-          <button type="button" class="react-chip" data-kind="pat" data-mode="pop"><span>🤚</span><span>摸摸头</span></button>
-          <button type="button" class="react-chip" data-kind="cheers" data-mode="pop"><span>🥂</span><span>干杯</span></button>
-          <button type="button" class="react-chip" data-kind="heart" data-mode="pop"><span>💖</span><span>比心</span></button>
-          <button type="button" class="react-chip" data-kind="hug" data-mode="pop"><span>🫂</span><span>抱抱</span></button>
-          <button type="button" class="react-chip" data-kind="highfive" data-mode="pop"><span>🙌</span><span>击掌</span></button>
-          <button type="button" class="react-chip" data-kind="poke" data-mode="pop"><span>👉</span><span>戳脸</span></button>
-          <button type="button" class="react-chip burst" data-kind="firework" data-mode="fullscreen"><span>🎆</span><span>烟花</span></button>
-          <button type="button" class="react-chip burst" data-kind="bomb" data-mode="fullscreen"><span>💣</span><span>炸弹</span></button>
+        <!-- MODE B: WeChat-Style Retained Chat History Stream + Live Typing Preview -->
+        <div class="chat-stream-box hidden" id="chat-stream-box">
+          <div class="chat-stream-head">
+            <span id="chat-stream-count">畅聊记录 · 自动保存</span>
+            <button id="btn-clear-history" type="button" class="chat-clear-btn">清空记录</button>
+          </div>
+          <div class="chat-history-list" id="chat-history-list"></div>
+          <div class="chat-live-preview hidden" id="chat-live-preview">
+            <img id="chat-live-avatar" class="avatar-xs" alt="" />
+            <div class="chat-live-bubble">
+              <span class="chat-live-tag">对方正在输入</span>
+              <div class="chat-live-text"><span id="chat-live-words"></span><span id="chat-live-ime" class="ime-span hidden"></span><span class="caret"></span></div>
+            </div>
+          </div>
         </div>
 
-        <!-- Bottom Bubble: Self Live Input -->
+        <!-- Middle Compact Action + Collapsible Pure-Emoji Reaction Dock -->
+        <div class="honk-controls-wrap" id="reaction-tray">
+          <div class="honk-controls">
+            <div class="ctrl-group">
+              <button id="btn-topic" type="button" class="ctrl-pill">换话题</button>
+              <button id="btn-ai" type="button" class="ctrl-pill">AI 托管</button>
+              <button id="btn-nudge" type="button" class="ctrl-pill">戳一戳</button>
+            </div>
+
+            <div class="quick-emoji-dock" aria-label="快捷互动">
+              <button type="button" class="emoji-quick-btn" data-kind="pat" data-mode="pop" title="摸摸头">🤚</button>
+              <button type="button" class="emoji-quick-btn" data-kind="cheers" data-mode="pop" title="干杯">🥂</button>
+              <button type="button" class="emoji-quick-btn" data-kind="heart" data-mode="pop" title="比心">💖</button>
+              <button type="button" class="emoji-quick-btn" data-kind="firework" data-mode="fullscreen" title="漫天烟花">🎆</button>
+              <button type="button" class="emoji-quick-btn" data-kind="bomb" data-mode="fullscreen" title="超新星炸弹">💣</button>
+              <button id="btn-more-emoji" type="button" class="emoji-more-btn" aria-expanded="false" title="展开更多互动表情">＋</button>
+            </div>
+          </div>
+
+          <!-- Collapsible Expanded Fun Reactions Drawer -->
+          <div id="emoji-drawer" class="emoji-drawer hidden" aria-label="全部互动表情">
+            <button type="button" class="emoji-grid-item" data-kind="pat" data-mode="pop"><span class="eg-ico">🤚</span><span class="eg-txt">摸摸头</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="cheers" data-mode="pop"><span class="eg-ico">🥂</span><span class="eg-txt">干杯</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="heart" data-mode="pop"><span class="eg-ico">💖</span><span class="eg-txt">比心</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="hug" data-mode="pop"><span class="eg-ico">🫂</span><span class="eg-txt">抱抱</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="highfive" data-mode="pop"><span class="eg-ico">🙌</span><span class="eg-txt">击掌</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="poke" data-mode="pop"><span class="eg-ico">👉</span><span class="eg-txt">戳脸</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="kiss" data-mode="pop"><span class="eg-ico">😘</span><span class="eg-txt">飞吻</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="lol" data-mode="pop"><span class="eg-ico">🤣</span><span class="eg-txt">笑疯</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="rose" data-mode="pop"><span class="eg-ico">🌹</span><span class="eg-txt">送花</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="coffee_cup" data-mode="pop"><span class="eg-ico">☕</span><span class="eg-txt">请喝咖啡</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="watermelon" data-mode="pop"><span class="eg-ico">🍉</span><span class="eg-txt">吃瓜</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="catpaw" data-mode="pop"><span class="eg-ico">🐾</span><span class="eg-txt">猫爪拍拍</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="doge" data-mode="pop"><span class="eg-ico">🐶</span><span class="eg-txt">汪一下</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="thumbs" data-mode="pop"><span class="eg-ico">👍</span><span class="eg-txt">超赞</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="ghost_boo" data-mode="pop"><span class="eg-ico">👻</span><span class="eg-txt">鬼脸</span></button>
+            <button type="button" class="emoji-grid-item" data-kind="moon" data-mode="pop"><span class="eg-ico">🌙</span><span class="eg-txt">晚安</span></button>
+            <button type="button" class="emoji-grid-item is-fx" data-kind="firework" data-mode="fullscreen"><span class="eg-ico">🎆</span><span class="eg-txt">漫天烟花</span></button>
+            <button type="button" class="emoji-grid-item is-fx" data-kind="bomb" data-mode="fullscreen"><span class="eg-ico">💣</span><span class="eg-txt">超新星炸弹</span></button>
+            <button type="button" class="emoji-grid-item is-fx" data-kind="meteor" data-mode="fullscreen"><span class="eg-ico">🌠</span><span class="eg-txt">流星雨</span></button>
+            <button type="button" class="emoji-grid-item is-fx" data-kind="champagne" data-mode="fullscreen"><span class="eg-ico">🍾</span><span class="eg-txt">香槟礼花</span></button>
+          </div>
+        </div>
+
+        <!-- Bottom Input:Adapts smoothly between Honk Zero-Send Bubble & WeChat Composer -->
         <div class="bubble-self" id="self-bubble" style="position:relative;">
           <div class="self-top">
             <div class="mood-switch">
@@ -239,10 +300,10 @@
             <button id="btn-clear" type="button" class="mood-btn" style="color:var(--text-2);">清空</button>
           </div>
 
-          <textarea id="live-textarea" maxlength="160" placeholder="直接打字，实时同步"></textarea>
+          <textarea id="live-textarea" maxlength="280" placeholder="直接打字，实时同步"></textarea>
 
           <div class="self-bottom">
-            <span id="self-hint" style="font-size:12px;color:var(--text-3);">0 / 160</span>
+            <span id="self-hint" style="font-size:12px;color:var(--text-3);">0 / 280</span>
             <button id="btn-flip" type="button" class="btn-done">翻篇</button>
           </div>
         </div>

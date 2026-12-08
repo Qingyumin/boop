@@ -24,18 +24,29 @@
   ];
 
   const REACTION_CATALOG = {
-    pat:      { icon: "🤚", label: "摸摸头", mode: "pop", color: "#D4F872" },
-    cheers:   { icon: "🥂", label: "干杯！", mode: "pop", color: "#F6C86E" },
-    coffee:   { icon: "🥂", label: "干杯！", mode: "pop", color: "#F6C86E" },
-    heart:    { icon: "💖", label: "比心", mode: "pop", color: "#FF6B9E" },
-    hug:      { icon: "🫂", label: "抱抱", mode: "pop", color: "#FFB3D1" },
-    highfive: { icon: "🙌", label: "击掌！", mode: "pop", color: "#7CE8FF" },
-    poke:     { icon: "👉", label: "戳戳脸", mode: "pop", color: "#C3B8FF" },
-    bubble:   { icon: "🫧", label: "戳泡泡", mode: "pop", color: "#7CE8FF" },
-    sakura:   { icon: "🌸", label: "落樱", mode: "pop", color: "#FFB3D1" },
-    moon:     { icon: "🌙", label: "晚安风", mode: "pop", color: "#C3B8FF" },
-    firework: { icon: "🎆", label: "漫天烟花", mode: "fullscreen", color: "#FFE270" },
-    bomb:     { icon: "💣", label: "超新星炸弹", mode: "fullscreen", color: "#FF5D73" }
+    pat:        { icon: "🤚", label: "摸摸头", mode: "pop", color: "#D4F872" },
+    cheers:     { icon: "🥂", label: "干杯", mode: "pop", color: "#F6C86E" },
+    coffee:     { icon: "🥂", label: "干杯", mode: "pop", color: "#F6C86E" },
+    heart:      { icon: "💖", label: "比心", mode: "pop", color: "#FF6B9E" },
+    hug:        { icon: "🫂", label: "抱抱", mode: "pop", color: "#FFB3D1" },
+    highfive:   { icon: "🙌", label: "击掌", mode: "pop", color: "#7CE8FF" },
+    poke:       { icon: "👉", label: "戳脸", mode: "pop", color: "#C3B8FF" },
+    kiss:       { icon: "😘", label: "飞吻", mode: "pop", color: "#FF6B9E" },
+    lol:        { icon: "🤣", label: "笑疯", mode: "pop", color: "#FFE270" },
+    rose:       { icon: "🌹", label: "送花", mode: "pop", color: "#FF5D73" },
+    coffee_cup: { icon: "☕", label: "请喝咖啡", mode: "pop", color: "#E2A76F" },
+    watermelon: { icon: "🍉", label: "吃瓜", mode: "pop", color: "#7CF29C" },
+    catpaw:     { icon: "🐾", label: "猫爪拍拍", mode: "pop", color: "#FFB3D1" },
+    doge:       { icon: "🐶", label: "汪一下", mode: "pop", color: "#F6C86E" },
+    thumbs:     { icon: "👍", label: "超赞", mode: "pop", color: "#D4F872" },
+    ghost_boo:  { icon: "👻", label: "鬼脸", mode: "pop", color: "#C3B8FF" },
+    bubble:     { icon: "🫧", label: "戳泡泡", mode: "pop", color: "#7CE8FF" },
+    sakura:     { icon: "🌸", label: "落樱", mode: "pop", color: "#FFB3D1" },
+    moon:       { icon: "🌙", label: "晚安", mode: "pop", color: "#C3B8FF" },
+    firework:   { icon: "🎆", label: "漫天烟花", mode: "fullscreen", color: "#FFE270" },
+    bomb:       { icon: "💣", label: "超新星炸弹", mode: "fullscreen", color: "#FF5D73" },
+    meteor:     { icon: "🌠", label: "流星雨", mode: "fullscreen", color: "#7CE8FF" },
+    champagne:  { icon: "🍾", label: "香槟礼花", mode: "fullscreen", color: "#F6C86E" }
   };
 
   // =========================================================================
@@ -151,46 +162,43 @@
       sound.popBoing();
 
       // Clear excessive old stickers so rapid clicks stay snappy
-      while (this.floatLayer.children.length >= 3) {
+      while (this.floatLayer.children.length >= 4) {
         this.floatLayer.firstElementChild.remove();
       }
 
+      // Pure borderless inner emoji ONLY — zero card box, zero border ring, zero edge!
       const wrap = document.createElement("div");
       wrap.className = "pop-sticker";
-      const jitterX = (Math.random() - 0.5) * 34;
-      const jitterY = (Math.random() - 0.5) * 24;
+      const jitterX = (Math.random() - 0.5) * 44;
+      const jitterY = (Math.random() - 0.5) * 30;
       wrap.style.left = `calc(50% + ${jitterX}px)`;
       wrap.style.top = `calc(44% + ${jitterY}px)`;
-      wrap.innerHTML = `
-        <div class="pop-sticker-ring" style="border-color:${meta.color};"></div>
-        <div class="pop-sticker-orb" style="border-color:${meta.color};">${meta.icon}</div>
-        <div class="pop-sticker-tag" style="background:${meta.color};color:#101015;">${meta.label}</div>
-      `;
+      wrap.innerHTML = `<span class="pop-emoji-pure">${meta.icon}</span>`;
       this.floatLayer.appendChild(wrap);
-      setTimeout(() => wrap.remove(), 1420);
+      setTimeout(() => wrap.remove(), 1320);
 
-      // Accompanying crisp radial confetti burst around center
+      // Subtle playful sparkle dots around the borderless emoji
       const cx = this.w * 0.5 + jitterX;
       const cy = this.h * 0.44 + jitterY;
-      const cols = [meta.color, "#FFFFFF", "#FFE270", "#7CE8FF"];
-      for (let i = 0; i < 24; i++) {
-        const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.2;
-        const sp = 4.2 + Math.random() * 5.8;
+      const cols = [meta.color, "#FFE270", "#7CE8FF", "#FF8EC7"];
+      for (let i = 0; i < 16; i++) {
+        const a = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.25;
+        const sp = 3.8 + Math.random() * 5.2;
         this.particles.push({
           x: cx, y: cy,
           vx: Math.cos(a) * sp,
           vy: Math.sin(a) * sp,
-          g: 0.09,
+          g: 0.08,
           drag: 0.94,
-          size: 3 + Math.random() * 3.2,
-          alpha: 1,
-          decay: 0.028 + Math.random() * 0.012,
+          size: 2.6 + Math.random() * 2.8,
+          alpha: 0.95,
+          decay: 0.032 + Math.random() * 0.012,
           color: cols[i % cols.length]
         });
       }
       this.startLoop();
     }
-    // Fullscreen Firework Salvo or Supernova Bomb!
+    // Fullscreen Firework Salvo, Supernova Bomb, Meteor Shower, or Champagne Fountain!
     triggerFullScreen(kind = "firework") {
       if (kind === "bomb") {
         sound.boom();
@@ -218,6 +226,57 @@
           });
         }
         this.startLoop();
+      } else if (kind === "meteor") {
+        const cols = ["#7CE8FF", "#FFFFFF", "#C3B8FF", "#D4F872"];
+        for (let m = 0; m < 10; m++) {
+          setTimeout(() => {
+            sound.chime();
+            const startX = this.w * (0.15 + Math.random() * 0.85);
+            const startY = this.h * (0.04 + Math.random() * 0.28);
+            for (let t = 0; t < 18; t++) {
+              this.particles.push({
+                x: startX + t * 4,
+                y: startY - t * 3,
+                vx: -5.5 - Math.random() * 2.5,
+                vy: 5.0 + Math.random() * 2.4,
+                g: 0.02,
+                drag: 0.985,
+                size: Math.max(1.4, 4.4 - t * 0.18),
+                alpha: 1 - t * 0.04,
+                decay: 0.018,
+                color: cols[m % cols.length]
+              });
+            }
+            this.startLoop();
+          }, m * 95);
+        }
+      } else if (kind === "champagne") {
+        sound.popBoing();
+        sound.chime();
+        const cols = ["#FFE270", "#F6C86E", "#FF7EB6", "#7CF29C", "#7CE8FF", "#FFFFFF"];
+        for (let wave = 0; wave < 3; wave++) {
+          setTimeout(() => {
+            const cx = this.w * 0.5;
+            const cy = this.h * 0.76;
+            for (let i = 0; i < 55; i++) {
+              const a = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.15;
+              const sp = 7 + Math.random() * 10;
+              this.particles.push({
+                x: cx + (Math.random() - 0.5) * 30,
+                y: cy,
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                g: 0.18,
+                drag: 0.975,
+                size: 2.8 + Math.random() * 3.5,
+                alpha: 1,
+                decay: 0.012 + Math.random() * 0.008,
+                color: cols[i % cols.length]
+              });
+            }
+            this.startLoop();
+          }, wave * 170);
+        }
       } else {
         const palette = [
           ["#FFE270", "#FF9A5A", "#FFF6CC"],
@@ -257,7 +316,7 @@
     }
     play(kind, mode) {
       const m = mode || REACTION_CATALOG[kind]?.mode || "pop";
-      if (m === "fullscreen" || kind === "firework" || kind === "bomb") {
+      if (m === "fullscreen" || kind === "firework" || kind === "bomb" || kind === "meteor" || kind === "champagne") {
         this.triggerFullScreen(kind);
       } else {
         this.spawnPopZoom(kind);
@@ -865,6 +924,10 @@
     ws: null,
     theme: localStorage.getItem(storePrefix + "theme") || "obsidian",
     lobbyMode: localStorage.getItem(storePrefix + "lobby_mode") || "graph",
+    prefChatMode: localStorage.getItem(storePrefix + "pref_chat_mode") || "boop",
+    roomChatMode: localStorage.getItem(storePrefix + "pref_chat_mode") || "boop",
+    chatHistory: [],
+    peerUid: "",
     uid: localStorage.getItem(storePrefix + "uid") || "",
     authToken: localStorage.getItem(storePrefix + "token") || "",
     alias: localStorage.getItem(storePrefix + "alias") || "",
@@ -975,8 +1038,11 @@
     peerName: $("peer-name"),
     roomBadge: $("room-code-badge"),
     btnKeep: $("btn-keep"),
-    peerBubble: $("peer-bubble"),
+    roomTopicBar: $("room-topic-bar"),
     topicPill: $("topic-pill"),
+    btnCloseTopic: $("btn-close-topic"),
+    honkStage: $("honk-stage"),
+    peerBubble: $("peer-bubble"),
     aiPeerBadge: $("ai-peer-badge"),
     ghostLine: $("ghost-line"),
     peerWordsWrap: $("peer-words-wrap"),
@@ -984,10 +1050,20 @@
     peerIme: $("peer-ime"),
     peerCaret: $("peer-caret"),
     peerStateTag: $("peer-state-tag"),
+    chatStreamBox: $("chat-stream-box"),
+    chatStreamCount: $("chat-stream-count"),
+    btnClearHistory: $("btn-clear-history"),
+    chatHistoryList: $("chat-history-list"),
+    chatLivePreview: $("chat-live-preview"),
+    chatLiveAvatar: $("chat-live-avatar"),
+    chatLiveWords: $("chat-live-words"),
+    chatLiveIme: $("chat-live-ime"),
     btnTopic: $("btn-topic"),
     btnAi: $("btn-ai"),
     btnNudge: $("btn-nudge"),
     reactionTray: $("reaction-tray"),
+    btnMoreEmoji: $("btn-more-emoji"),
+    emojiDrawer: $("emoji-drawer"),
     textarea: $("live-textarea"),
     btnClear: $("btn-clear"),
     btnFlip: $("btn-flip"),
@@ -1447,10 +1523,206 @@
         </div>
       </div>
       <button type="button" class="btn-boop ${busy ? "busy" : ""}" data-call-uid="${esc(peer.uid)}" ${busy ? "disabled" : ""}>
-        ${busy ? "在聊" : "噗噗"}
+        ${busy ? "在聊" : (state.prefChatMode === "chat" ? "畅聊" : "噗噗")}
       </button>
     `;
   });
+
+  // =========================================================================
+  // DUAL CHAT MODE ENGINE (噗噗瞬时翻篇 ⇄ 微信式畅聊留痕 + 历史记录持久化)
+  // =========================================================================
+  function getHistoryStoreKey(code) {
+    return `${storePrefix}hist_${String(code || "").toUpperCase()}`;
+  }
+
+  function loadLocalRoomHistory(code) {
+    if (!code) return [];
+    try {
+      const arr = JSON.parse(localStorage.getItem(getHistoryStoreKey(code)) || "[]");
+      return Array.isArray(arr) ? arr.slice(-80) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLocalRoomHistory(code, items) {
+    if (!code) return;
+    try {
+      localStorage.setItem(getHistoryStoreKey(code), JSON.stringify((items || []).slice(-80)));
+    } catch (_) {}
+  }
+
+  function mergeRoomHistory(incomingList) {
+    if (!Array.isArray(incomingList) || incomingList.length === 0) return;
+    const byKey = new Map();
+    for (const item of [...state.chatHistory, ...incomingList]) {
+      if (!item || !item.text) continue;
+      const key = item.id || `${item.uid || item.seat || item.alias}_${item.at || 0}_${item.text}`;
+      byKey.set(key, item);
+    }
+    state.chatHistory = Array.from(byKey.values())
+      .sort((a, b) => (a.at || 0) - (b.at || 0))
+      .slice(-80);
+    saveLocalRoomHistory(state.roomCode, state.chatHistory);
+    renderChatHistory();
+  }
+
+  function appendChatHistoryItem(item) {
+    if (!item || !item.text) return;
+    const msgObj = {
+      id: item.id || `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      seat: item.seat || "",
+      uid: item.uid || "",
+      alias: item.alias || "伙伴",
+      avatar: item.avatar || "",
+      mood: item.mood || "normal",
+      source: item.source || "human",
+      text: String(item.text),
+      at: item.at || Date.now()
+    };
+    const dup = state.chatHistory.some((x) => x.id === msgObj.id || (Math.abs((x.at || 0) - msgObj.at) < 1200 && x.text === msgObj.text && (x.uid ? x.uid === msgObj.uid : x.alias === msgObj.alias)));
+    if (!dup) {
+      state.chatHistory.push(msgObj);
+      if (state.chatHistory.length > 80) state.chatHistory = state.chatHistory.slice(-80);
+      saveLocalRoomHistory(state.roomCode, state.chatHistory);
+    }
+    renderChatHistory();
+  }
+
+  function formatTimeHm(ts) {
+    const d = new Date(ts || Date.now());
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function renderChatHistory() {
+    if (!dom.chatHistoryList) return;
+    if (dom.chatStreamCount) {
+      dom.chatStreamCount.textContent = state.chatHistory.length > 0
+        ? `畅聊记录 · ${state.chatHistory.length} 条消息`
+        : "畅聊记录 · 回车发送并保留";
+    }
+    if (state.chatHistory.length === 0) {
+      dom.chatHistoryList.innerHTML = `<div class="chat-empty-hint">像微信一样直接互聊，历史消息自动保存；<br/>对方正在敲的字也会在下方实时浮现 ✨</div>`;
+      return;
+    }
+    dom.chatHistoryList.innerHTML = state.chatHistory.map((m) => {
+      const isSelf = (m.uid && state.uid && m.uid === state.uid)
+        || (!m.uid && m.seat && m.seat === state.seat)
+        || (!m.uid && !m.seat && m.alias === state.alias);
+      const avatarVal = isSelf ? state.avatar : (m.avatar || state.peerAvatar || "av_astro");
+      const nameStr = isSelf ? (state.alias || "我") : (m.alias || state.peerAlias || "对方");
+      const aiTag = m.source === "ai_twin" ? " · AI" : "";
+      return `
+        <div class="chat-msg-row ${isSelf ? "self" : "peer"}">
+          <img class="avatar-xs" src="${Engine.resolveAvatarUrl(avatarVal)}" alt="" />
+          <div class="chat-msg-col">
+            <div class="chat-msg-meta">${esc(nameStr)}${aiTag} · ${formatTimeHm(m.at)}</div>
+            <div class="chat-msg-bubble" data-mood="${esc(m.mood || "normal")}">${esc(m.text)}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+    dom.chatHistoryList.scrollTop = dom.chatHistoryList.scrollHeight;
+  }
+
+  function setTopicBanner(question) {
+    if (!question) {
+      if (dom.roomTopicBar) dom.roomTopicBar.classList.add("hidden");
+      return;
+    }
+    dom.topicPill.textContent = question;
+    if (dom.roomTopicBar) dom.roomTopicBar.classList.remove("hidden");
+  }
+
+  function setPrefChatMode(mode) {
+    const m = mode === "chat" ? "chat" : "boop";
+    state.prefChatMode = m;
+    localStorage.setItem(storePrefix + "pref_chat_mode", m);
+    document.querySelectorAll("[data-pref-chat-mode]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.prefChatMode === m);
+    });
+    if (!state.matching && dom.matchLabel) {
+      dom.matchLabel.textContent = m === "chat" ? "随机畅聊" : "随机噗噗";
+    }
+    renderLobby();
+  }
+
+  function applyRoomChatMode(mode, syncRemote = false) {
+    const m = mode === "chat" ? "chat" : "boop";
+    state.roomChatMode = m;
+    if (dom.honkStage) dom.honkStage.dataset.chatMode = m;
+    document.querySelectorAll("[data-room-chat-mode]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.roomChatMode === m);
+    });
+    if (dom.peerBubble) dom.peerBubble.classList.toggle("hidden", m === "chat");
+    if (dom.chatStreamBox) dom.chatStreamBox.classList.toggle("hidden", m !== "chat");
+    if (dom.btnFlip) dom.btnFlip.textContent = m === "chat" ? "发送" : "翻篇";
+    if (dom.textarea) {
+      dom.textarea.placeholder = m === "chat"
+        ? "像微信一样输入消息，回车发送并保留记录..."
+        : "直接打字，实时同步，回车翻篇...";
+    }
+    if (!state.aiMutualActive && dom.selfHint) {
+      dom.selfHint.textContent = `${dom.textarea.value.length} / 280`;
+    }
+    renderChatHistory();
+
+    if (syncRemote && state.roomCode) {
+      setPrefChatMode(m);
+      if (state.mode === "ws") {
+        wsSend({ type: "set_chat_mode", chatMode: m });
+      } else {
+        cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
+          t: "chat_mode",
+          chatMode: m,
+          alias: state.alias
+        });
+      }
+      toast(m === "chat" ? "已切换为「畅聊模式」· 保留对话记录" : "已切换为「噗噗模式」· 回车即翻篇");
+    }
+  }
+
+  document.querySelectorAll("[data-pref-chat-mode]").forEach((b) => {
+    b.addEventListener("click", () => {
+      sound.tick(520);
+      setPrefChatMode(b.dataset.prefChatMode);
+      toast(b.dataset.prefChatMode === "chat" ? "默认偏好：畅聊留痕" : "默认偏好：噗噗翻篇");
+    });
+  });
+
+  document.querySelectorAll("[data-room-chat-mode]").forEach((b) => {
+    b.addEventListener("click", () => {
+      sound.tick(540);
+      applyRoomChatMode(b.dataset.roomChatMode, true);
+    });
+  });
+
+  if (dom.btnCloseTopic) {
+    dom.btnCloseTopic.addEventListener("click", () => {
+      if (dom.roomTopicBar) dom.roomTopicBar.classList.add("hidden");
+    });
+  }
+
+  if (dom.btnClearHistory) {
+    dom.btnClearHistory.addEventListener("click", () => {
+      state.chatHistory = [];
+      saveLocalRoomHistory(state.roomCode, []);
+      renderChatHistory();
+      if (state.mode === "ws" && state.roomCode) {
+        wsSend({ type: "clear_room_history" });
+      } else if (state.roomCode) {
+        cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "clear_hist", alias: state.alias });
+      }
+      toast("已清空本房间聊天记录");
+    });
+  }
+
+  document.querySelectorAll("[data-pref-chat-mode]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.prefChatMode === state.prefChatMode);
+  });
+  if (dom.matchLabel) {
+    dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
+  }
 
   function setLobbyMode(mode) {
     state.lobbyMode = mode;
@@ -1515,8 +1787,20 @@
 
     dom.textarea.value = "";
     dom.selfHint.textContent = "AI 托管中 · 等待回复";
+    const aiMsgId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    appendChatHistoryItem({
+      id: aiMsgId,
+      seat: state.seat,
+      uid: state.uid,
+      alias: state.alias,
+      avatar: state.avatar,
+      mood: "normal",
+      source: "ai_twin",
+      text: line,
+      at: Date.now()
+    });
     cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
-      t: "flip", source: "ai_twin", text: line, nextAiTurn: turnIdx + 1, sessionId
+      t: "flip", id: aiMsgId, uid: state.uid, alias: state.alias, avatar: state.avatar, source: "ai_twin", text: line, nextAiTurn: turnIdx + 1, sessionId
     });
 
     if (turnIdx + 1 >= 4) {
@@ -1529,7 +1813,7 @@
     dom.btnAi.classList.toggle("active", active || state.aiMyConsent);
     dom.btnAi.textContent = active ? "停止托管" : state.aiMyConsent ? "等待接受..." : "AI 托管";
     dom.aiPeerBadge.classList.toggle("hidden", !active);
-    if (!active) dom.selfHint.textContent = `${dom.textarea.value.length} / 160`;
+    if (!active) dom.selfHint.textContent = `${dom.textarea.value.length} / 280`;
   }
 
   function stopCloudAiMode(reasonText = "") {
@@ -1578,7 +1862,8 @@
       lng: state.lng,
       locLabel: state.locLabel,
       avatar: safeAvatar,
-      tags: state.tags
+      tags: state.tags,
+      prefChatMode: state.prefChatMode
     };
   }
 
@@ -1727,17 +2012,19 @@
       if (state.matching && msg.presence === "matching" && !state.roomCode && state.uid < msg._from) {
         const code = "R" + Math.floor(1000 + Math.random() * 9000);
         state.matching = false;
-        dom.matchLabel.textContent = "随机噗噗";
+        dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
+        const agreedMode = (state.prefChatMode === "chat" || msg.prefChatMode === "chat") ? "chat" : "boop";
         const pkt = myProfilePacket();
         cloudPub(CLOUD_LOBBY_TOPIC, {
           t: "match_pair",
           to: msg._from,
           roomCode: code,
+          chatMode: agreedMode,
           peerAlias: pkt.alias,
           peerAvatar: pkt.avatar,
           peerTags: pkt.tags
         });
-        joinCloudRoom(code, "A", msg.alias, msg.tags, msg.avatar);
+        joinCloudRoom(code, "A", msg.alias, msg.tags, msg.avatar, agreedMode);
       }
       return;
     }
@@ -1750,8 +2037,8 @@
 
     if (msg.t === "match_pair" && msg.to === state.uid && !state.roomCode) {
       state.matching = false;
-      dom.matchLabel.textContent = "随机噗噗";
-      joinCloudRoom(msg.roomCode, "B", msg.peerAlias, msg.peerTags, msg.peerAvatar);
+      dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
+      joinCloudRoom(msg.roomCode, "B", msg.peerAlias, msg.peerTags, msg.peerAvatar, msg.chatMode || state.prefChatMode);
       return;
     }
 
@@ -1762,6 +2049,7 @@
         alias: msg.fromAlias,
         avatar: msg.fromAvatar,
         roomCode: msg.roomCode,
+        chatMode: msg.chatMode || "boop",
         tags: msg.fromTags || []
       };
       const res = Engine.computeSocialDistance(state, {
@@ -1779,7 +2067,8 @@
         geoText: res.geoText,
         sharedTags: res.sharedTags,
         score: res.score,
-        distance: res.distance
+        distance: res.distance,
+        chatMode: msg.chatMode || "boop"
       });
       return;
     }
@@ -1796,8 +2085,9 @@
       dom.callModal.classList.add("hidden");
       state.activeCallId = null;
       if (msg.accept) {
+        const mode = state.pendingOutChatMode || state.prefChatMode;
         state.pendingOutRoomCode = "";
-        joinCloudRoom(msg.roomCode, "A", msg.fromAlias, msg.fromTags, msg.fromAvatar);
+        joinCloudRoom(msg.roomCode, "A", msg.fromAlias, msg.fromTags, msg.fromAvatar, mode);
       } else {
         if (state.pendingOutRoomCode) { cloudUnsub(`${CLOUD_ROOM_PREFIX}${state.pendingOutRoomCode}`); state.pendingOutRoomCode = ""; }
         toast("对方暂未接听");
@@ -1831,6 +2121,8 @@
       alias: pkt.alias,
       avatar: pkt.avatar,
       tags: pkt.tags,
+      chatMode: state.roomChatMode,
+      recentHist: isAck ? state.chatHistory.slice(-15) : undefined,
       seatPref: state.seat,
       peerSeat: state.seat
     });
@@ -1839,6 +2131,7 @@
   function promoteCloudPeerOnline(m) {
     const wasOffline = !state.peerOnline;
     state.peerOnline = true;
+    if (m._from) state.peerUid = m._from;
     if (m.alias) state.peerAlias = m.alias;
     else if (!state.peerAlias) state.peerAlias = "同频伙伴";
     if (m.avatar) state.peerAvatar = m.avatar;
@@ -1852,7 +2145,7 @@
     }
   }
 
-  function joinCloudRoom(code, seat, knownPeerAlias = "", knownPeerTags = [], knownPeerAvatar = "av_astro") {
+  function joinCloudRoom(code, seat, knownPeerAlias = "", knownPeerTags = [], knownPeerAvatar = "av_astro", initialChatMode = "") {
     if (state.roomCode && state.roomCode !== code) {
       cloudUnsub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`);
     }
@@ -1864,8 +2157,11 @@
     state.peerAvatar = knownPeerAvatar || "av_astro";
     state.peerTags = knownPeerTags || [];
     state.cloudKeepPeer = false;
+    state.chatHistory = loadLocalRoomHistory(code);
+    state.roomChatMode = initialChatMode || state.prefChatMode || "boop";
 
     enterRoomUi();
+    applyRoomChatMode(state.roomChatMode, false);
     sound.chime();
 
     const topic = `${CLOUD_ROOM_PREFIX}${code}`;
@@ -1887,6 +2183,7 @@
         avatar: pkt.avatar,
         tags: pkt.tags,
         seat: state.seat,
+        chatMode: state.roomChatMode,
         curText: dom.textarea.value || ""
       });
     }, 3500);
@@ -1896,10 +2193,19 @@
     if (m.t === "join") {
       if (state.seat === m.seatPref) state.seat = state.uid < m._from ? "A" : "B";
       promoteCloudPeerOnline(m);
+      if (m.chatMode === "chat" && state.roomChatMode !== "chat") {
+        applyRoomChatMode("chat", false);
+      }
       sendCloudRoomJoin(true);
     } else if (m.t === "join_ack") {
       if (m.peerSeat && state.seat === m.peerSeat) state.seat = state.uid < m._from ? "A" : "B";
       promoteCloudPeerOnline(m);
+      if (Array.isArray(m.recentHist) && m.recentHist.length) {
+        mergeRoomHistory(m.recentHist);
+      }
+      if (m.chatMode === "chat" && state.roomChatMode !== "chat") {
+        applyRoomChatMode("chat", false);
+      }
     } else if (m.t === "room_hb") {
       if (!state.peerOnline || (m.alias && m.alias !== state.peerAlias)) {
         promoteCloudPeerOnline(m);
@@ -1907,11 +2213,33 @@
       if (m.curText && dom.peerWordsWrap.classList.contains("muted")) {
         renderPeerLiveFrame({ text: m.curText, composing: "", source: "human" });
       }
+    } else if (m.t === "chat_mode") {
+      if (!state.peerOnline) promoteCloudPeerOnline(m);
+      if (m.chatMode && m.chatMode !== state.roomChatMode) {
+        sound.chime();
+        applyRoomChatMode(m.chatMode, false);
+        toast(`${m.alias || state.peerAlias || "对方"} 切换到了「${m.chatMode === "chat" ? "畅聊留痕" : "噗噗翻篇"}」`);
+      }
+    } else if (m.t === "clear_hist") {
+      state.chatHistory = [];
+      saveLocalRoomHistory(state.roomCode, []);
+      renderChatHistory();
+      toast(`${m.alias || state.peerAlias || "对方"} 清空了聊天记录`);
     } else if (m.t === "key") {
       if (!state.peerOnline) promoteCloudPeerOnline(m);
       renderPeerLiveFrame(m);
     } else if (m.t === "flip") {
       if (!state.peerOnline) promoteCloudPeerOnline(m);
+      appendChatHistoryItem({
+        id: m.id,
+        uid: m.uid || m._from,
+        alias: m.alias || state.peerAlias || "对方",
+        avatar: m.avatar || state.peerAvatar,
+        mood: m.mood || "normal",
+        source: m.source || "human",
+        text: m.text,
+        at: m._ts || Date.now()
+      });
       onPeerFlipped(m.text);
       if (typeof m.nextAiTurn === "number" && state.aiMutualActive && m.sessionId === state.aiSessionId) {
         if (m.nextAiTurn >= 4) stopCloudAiMode("AI 暖场完成，已交还键盘");
@@ -1920,8 +2248,7 @@
     } else if (m.t === "topic") {
       if (!state.peerOnline) promoteCloudPeerOnline(m);
       sound.chime();
-      dom.topicPill.textContent = m.q;
-      dom.topicPill.classList.remove("hidden");
+      setTopicBanner(m.q);
     } else if (m.t === "ai_invite") {
       if (!state.peerOnline) promoteCloudPeerOnline(m);
       sound.chime();
@@ -2097,7 +2424,8 @@
           geoText: msg.geoText,
           sharedTags: msg.sharedTags || [],
           score: msg.resonanceScore,
-          distance: msg.distance
+          distance: msg.distance,
+          chatMode: msg.chatMode || "boop"
         });
         break;
 
@@ -2116,7 +2444,7 @@
 
       case "match_cancelled":
         state.matching = false;
-        dom.matchLabel.textContent = "随机噗噗";
+        dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
         break;
 
       case "room_joined": {
@@ -2124,22 +2452,30 @@
         dom.callModal.classList.add("hidden");
         dom.aiInviteModal.classList.add("hidden");
         state.matching = false;
-        dom.matchLabel.textContent = "随机噗噗";
+        dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
 
         state.roomCode = msg.roomCode;
         state.seat = msg.seat;
         const pSeat = msg.seat === "A" ? "B" : "A";
         const peer = msg.roster && msg.roster[pSeat];
         state.peerOnline = Boolean(peer && peer.online);
+        state.peerUid = peer?.uid || "";
         state.peerAlias = peer?.alias || "";
         state.peerAvatar = peer?.avatar || "av_astro";
         state.peerTags = peer?.tags || [];
         state.aiMyConsent = false;
         setAiUiActive(false);
+
+        state.chatHistory = loadLocalRoomHistory(msg.roomCode);
+        if (Array.isArray(msg.sparks) && msg.sparks.length) {
+          mergeRoomHistory(msg.sparks);
+        }
+        state.roomChatMode = msg.chatMode || state.prefChatMode || "boop";
+
         enterRoomUi();
+        applyRoomChatMode(state.roomChatMode, false);
         if (msg.icebreaker) {
-          dom.topicPill.textContent = msg.icebreaker;
-          dom.topicPill.classList.remove("hidden");
+          setTopicBanner(msg.icebreaker);
         }
         sound.chime();
         break;
@@ -2149,6 +2485,7 @@
         const pSeat = state.seat === "A" ? "B" : "A";
         const peer = msg.roster && msg.roster[pSeat];
         state.peerOnline = Boolean(peer && peer.online);
+        if (peer?.uid) state.peerUid = peer.uid;
         state.peerAlias = peer?.alias || "";
         if (peer?.avatar) state.peerAvatar = peer.avatar;
         state.peerTags = peer?.tags || [];
@@ -2159,9 +2496,29 @@
         } else if (!state.peerOnline) {
           setAiUiActive(false);
           setPeerPlaceholder("对方已离开房间");
+          if (dom.chatLivePreview) dom.chatLivePreview.classList.add("hidden");
         }
         break;
       }
+
+      case "chat_mode_changed":
+        if (msg.chatMode && msg.chatMode !== state.roomChatMode) {
+          sound.chime();
+          applyRoomChatMode(msg.chatMode, false);
+          if (msg.bySeat && msg.bySeat !== state.seat) {
+            toast(`${msg.byAlias || state.peerAlias || "对方"} 切换到了「${msg.chatMode === "chat" ? "畅聊留痕" : "噗噗翻篇"}」`);
+          }
+        }
+        break;
+
+      case "room_history_cleared":
+        state.chatHistory = [];
+        saveLocalRoomHistory(state.roomCode, []);
+        renderChatHistory();
+        if (msg.byAlias && msg.byAlias !== state.alias) {
+          toast(`${msg.byAlias} 清空了聊天记录`);
+        }
+        break;
 
       case "ai_invite":
         sound.chime();
@@ -2196,9 +2553,12 @@
         break;
 
       case "bubble_flipped":
+        if (msg.spark) {
+          appendChatHistoryItem(msg.spark);
+        }
         if (msg.seat === state.seat && msg.source === "ai_twin") {
           dom.textarea.value = "";
-          dom.selfHint.textContent = state.aiMutualActive ? "AI 托管中" : "0 / 160";
+          dom.selfHint.textContent = state.aiMutualActive ? "AI 托管中" : "0 / 280";
         } else if (msg.seat !== state.seat) {
           onPeerFlipped(msg.spark?.text);
         }
@@ -2206,8 +2566,7 @@
 
       case "icebreaker_card":
         sound.chime();
-        dom.topicPill.textContent = msg.question;
-        dom.topicPill.classList.remove("hidden");
+        setTopicBanner(msg.question);
         break;
 
       case "reaction_wave":
@@ -2244,10 +2603,11 @@
   // =========================================================================
   // UI RENDERING (Lobby Network + List + Room)
   // =========================================================================
-  function showIncomingCallModal({ alias, avatar, city, geoText, sharedTags, score }) {
+  function showIncomingCallModal({ alias, avatar, city, geoText, sharedTags, score, chatMode }) {
     dom.callAvatar.src = Engine.resolveAvatarUrl(avatar || "av_astro");
-    dom.callTitle.textContent = `${alias} 噗噗了你`;
-    const meta = [city, geoText ? `相距 ${geoText}` : "", score ? `契合 ${score}%` : ""].filter(Boolean).join(" · ");
+    dom.callTitle.textContent = chatMode === "chat" ? `${alias} 邀你畅聊` : `${alias} 噗噗了你`;
+    const modeLabel = chatMode === "chat" ? "保留记录" : "瞬时翻篇";
+    const meta = [modeLabel, city, geoText ? `相距 ${geoText}` : "", score ? `契合 ${score}%` : ""].filter(Boolean).join(" · ");
     dom.callSub.textContent = meta;
     dom.callTags.innerHTML = (sharedTags || []).slice(0, 4).map((t) => `<span class="mini-cap match">#${esc(t)}</span>`).join("");
     dom.callOutBtns.classList.add("hidden");
@@ -2330,7 +2690,7 @@
               </div>
             </div>
             <button type="button" class="btn-boop ${busy ? "busy" : ""}" data-call-uid="${esc(p.uid)}" ${busy ? "disabled" : ""}>
-              ${busy ? "在聊" : "噗噗"}
+              ${busy ? "在聊" : (state.prefChatMode === "chat" ? "畅聊" : "噗噗")}
             </button>
           </div>
         `;
@@ -2356,20 +2716,29 @@
 
   function enterRoomUi() {
     showView(dom.vLive);
-    dom.topicPill.classList.add("hidden");
+    setTopicBanner("");
     dom.ghostLine.classList.add("hidden");
     dom.peerStateTag.classList.add("hidden");
+    if (dom.chatLivePreview) dom.chatLivePreview.classList.add("hidden");
+    if (dom.emojiDrawer) dom.emojiDrawer.classList.add("hidden");
+    if (dom.btnMoreEmoji) {
+      dom.btnMoreEmoji.classList.remove("open");
+      dom.btnMoreEmoji.setAttribute("aria-expanded", "false");
+    }
     dom.btnKeep.classList.remove("active");
     dom.textarea.value = "";
-    dom.selfHint.textContent = "0 / 160";
+    dom.selfHint.textContent = "0 / 280";
     updatePeerHeader();
+    renderChatHistory();
     if (state.peerOnline) setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
     else setPeerPlaceholder(`点上方 #${state.roomCode} 复制链接邀朋友`);
     setTimeout(() => dom.textarea.focus(), 80);
   }
 
   function updatePeerHeader() {
-    dom.peerAvatarHead.src = Engine.resolveAvatarUrl(state.peerAvatar);
+    const resolvedAv = Engine.resolveAvatarUrl(state.peerAvatar);
+    dom.peerAvatarHead.src = resolvedAv;
+    if (dom.chatLiveAvatar) dom.chatLiveAvatar.src = resolvedAv;
     dom.peerDot.classList.toggle("off", !state.peerOnline);
     dom.peerName.textContent = state.peerOnline ? state.peerAlias : "等待加入";
     dom.roomBadge.textContent = `#${state.roomCode}`;
@@ -2380,6 +2749,7 @@
     dom.peerWords.textContent = txt;
     dom.peerIme.classList.add("hidden");
     dom.peerCaret.classList.add("hidden");
+    if (dom.chatLivePreview) dom.chatLivePreview.classList.add("hidden");
   }
 
   function renderPeerLiveFrame({ text, composing, isBackspace, backspaceBurst, mood, source }) {
@@ -2389,6 +2759,7 @@
     if (!has) {
       setPeerPlaceholder("对方清空了气泡");
     } else {
+      // 1. Update Honk Zero-Send Bubble
       dom.peerWordsWrap.classList.remove("muted");
       dom.peerWords.textContent = text || "";
       if (composing) {
@@ -2398,6 +2769,18 @@
         dom.peerIme.classList.add("hidden");
       }
       dom.peerCaret.classList.remove("hidden");
+
+      // 2. Also update live typing preview bar inside WeChat Retained Chat Mode!
+      if (dom.chatLivePreview) {
+        dom.chatLiveWords.textContent = text || "";
+        if (composing) {
+          dom.chatLiveIme.textContent = composing;
+          dom.chatLiveIme.classList.remove("hidden");
+        } else {
+          dom.chatLiveIme.classList.add("hidden");
+        }
+        dom.chatLivePreview.classList.remove("hidden");
+      }
     }
 
     if (isBackspace) {
@@ -2418,6 +2801,7 @@
       dom.ghostLine.textContent = sentence;
       dom.ghostLine.classList.remove("hidden");
     }
+    if (dom.chatLivePreview) dom.chatLivePreview.classList.add("hidden");
     setPeerPlaceholder(state.aiMutualActive ? "AI 正在组织下一句..." : "等待下一句");
   }
 
@@ -2472,8 +2856,9 @@
     if (callBtn && !callBtn.disabled) {
       sound.ensure();
       const targetUid = callBtn.dataset.callUid;
+      const desiredMode = state.prefChatMode || "boop";
       if (state.mode === "ws") {
-        wsSend({ type: "call_user", targetUid });
+        wsSend({ type: "call_user", targetUid, chatMode: desiredMode });
       } else {
         const peer = state.cloudPeersMap.get(targetUid);
         if (!peer) return;
@@ -2482,10 +2867,11 @@
         const pkt = myProfilePacket();
         state.activeCallId = callId;
         state.pendingOutRoomCode = roomCode;
+        state.pendingOutChatMode = desiredMode;
         // Pre-subscribe to room topic immediately so zero early keystrokes from callee are missed!
         cloudSub(`${CLOUD_ROOM_PREFIX}${roomCode}`);
         dom.callAvatar.src = Engine.resolveAvatarUrl(peer.avatar);
-        dom.callTitle.textContent = `呼叫 ${peer.alias}`;
+        dom.callTitle.textContent = desiredMode === "chat" ? `邀请 ${peer.alias} 畅聊` : `呼叫 ${peer.alias}`;
         dom.callSub.textContent = "等待对方接通...";
         dom.callTags.innerHTML = "";
         dom.callInBtns.classList.add("hidden");
@@ -2496,6 +2882,7 @@
           to: targetUid,
           callId,
           roomCode,
+          chatMode: desiredMode,
           fromAlias: pkt.alias,
           fromAvatar: pkt.avatar,
           fromLat: pkt.lat,
@@ -2510,8 +2897,8 @@
     const pinBtn = e.target.closest("[data-rejoin-pin]");
     if (pinBtn) {
       const pin = pinBtn.dataset.rejoinPin;
-      if (state.mode === "ws") wsSend({ type: "join_room", code: pin });
-      else joinCloudRoom(pin, "A");
+      if (state.mode === "ws") wsSend({ type: "join_room", code: pin, chatMode: state.prefChatMode });
+      else joinCloudRoom(pin, "A", "", [], "av_astro", state.prefChatMode);
     }
   });
 
@@ -2531,7 +2918,14 @@
         fromAvatar: pkt.avatar,
         fromTags: pkt.tags
       });
-      joinCloudRoom(state.activeCallPeer.roomCode, "B", state.activeCallPeer.alias, state.activeCallPeer.tags, state.activeCallPeer.avatar);
+      joinCloudRoom(
+        state.activeCallPeer.roomCode,
+        "B",
+        state.activeCallPeer.alias,
+        state.activeCallPeer.tags,
+        state.activeCallPeer.avatar,
+        state.activeCallPeer.chatMode || state.prefChatMode
+      );
     }
     state.activeCallId = null;
   });
@@ -2560,10 +2954,16 @@
   dom.btnQuickMatch.addEventListener("click", () => {
     sound.ensure();
     if (state.mode === "ws") {
-      wsSend({ type: state.matching ? "cancel_match" : "match_stranger", focusTag: state.filterTag || null });
+      wsSend({
+        type: state.matching ? "cancel_match" : "match_stranger",
+        focusTag: state.filterTag || null,
+        chatMode: state.prefChatMode
+      });
     } else {
       state.matching = !state.matching;
-      dom.matchLabel.textContent = state.matching ? "匹配中 · 点击取消" : "随机噗噗";
+      dom.matchLabel.textContent = state.matching
+        ? "匹配中 · 点击取消"
+        : (state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗");
       announceCloudPresence();
     }
   });
@@ -2616,8 +3016,8 @@
   dom.btnNewRoom.addEventListener("click", () => {
     dom.roomModal.classList.add("hidden");
     sound.ensure();
-    if (state.mode === "ws") wsSend({ type: "create_room" });
-    else joinCloudRoom(String(Math.floor(1000 + Math.random() * 9000)), "A");
+    if (state.mode === "ws") wsSend({ type: "create_room", chatMode: state.prefChatMode });
+    else joinCloudRoom(String(Math.floor(1000 + Math.random() * 9000)), "A", "", [], "av_astro", state.prefChatMode);
   });
 
   dom.joinRoomForm.addEventListener("submit", (e) => {
@@ -2626,8 +3026,8 @@
     if (!code) return;
     dom.roomModal.classList.add("hidden");
     sound.ensure();
-    if (state.mode === "ws") wsSend({ type: "join_room", code });
-    else joinCloudRoom(code, "B");
+    if (state.mode === "ws") wsSend({ type: "join_room", code, chatMode: state.prefChatMode });
+    else joinCloudRoom(code, "B", "", [], "av_astro", state.prefChatMode);
   });
 
   dom.roomBadge.addEventListener("click", () => {
@@ -2649,7 +3049,7 @@
       composing = state.imeText;
       if (text.endsWith(composing)) text = text.slice(0, text.length - composing.length);
     }
-    dom.selfHint.textContent = `${raw.length} / 160`;
+    dom.selfHint.textContent = `${raw.length} / 280`;
 
     if (state.mode === "ws") {
       wsSend({ type: "live_keystroke", source: "human", text, composing, isBackspace: isBack, mood: state.mood });
@@ -2703,11 +3103,35 @@
     const line = dom.textarea.value.trim();
     if (!line) { dom.textarea.focus(); return; }
     sound.chime();
-    if (state.mode === "ws") wsSend({ type: "flip_bubble", text: line });
-    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "flip", alias: state.alias, source: "human", text: line });
+    const localMsgId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    if (state.mode === "ws") {
+      wsSend({ type: "flip_bubble", text: line, mood: state.mood });
+    } else {
+      appendChatHistoryItem({
+        id: localMsgId,
+        seat: state.seat,
+        uid: state.uid,
+        alias: state.alias,
+        avatar: state.avatar,
+        mood: state.mood,
+        source: "human",
+        text: line,
+        at: Date.now()
+      });
+      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
+        t: "flip",
+        id: localMsgId,
+        uid: state.uid,
+        alias: state.alias,
+        avatar: state.avatar,
+        mood: state.mood,
+        source: "human",
+        text: line
+      });
+    }
     dom.textarea.value = "";
     state.lastVal = "";
-    dom.selfHint.textContent = "0 / 160";
+    dom.selfHint.textContent = "0 / 280";
     dom.textarea.focus();
   }
 
@@ -2735,8 +3159,7 @@
     else {
       const q = TOPICS[Math.floor(Math.random() * TOPICS.length)];
       sound.chime();
-      dom.topicPill.textContent = q;
-      dom.topicPill.classList.remove("hidden");
+      setTopicBanner(q);
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "topic", q });
     }
   });
@@ -2792,7 +3215,18 @@
     else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "nudge", alias: state.alias });
   });
 
-  // Shared Reactions: Pop-Zoom Stickers vs Full-Screen Firework/Bomb!
+  // Shared Reactions: Pure Borderless Pop-Zoom Emojis + Collapsible Fun Drawer + Fullscreen FX!
+  if (dom.btnMoreEmoji && dom.emojiDrawer) {
+    dom.btnMoreEmoji.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sound.tick(520);
+      const willOpen = dom.emojiDrawer.classList.contains("hidden");
+      dom.emojiDrawer.classList.toggle("hidden", !willOpen);
+      dom.btnMoreEmoji.classList.toggle("open", willOpen);
+      dom.btnMoreEmoji.setAttribute("aria-expanded", String(willOpen));
+    });
+  }
+
   dom.reactionTray.addEventListener("click", (e) => {
     const chip = e.target.closest("[data-kind]");
     if (!chip) return;
@@ -2803,6 +3237,14 @@
     } else {
       fx.play(kind, mode);
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "react", alias: state.alias, kind, mode });
+    }
+    // Auto-collapse fullscreen FX drawer or keep open for rapid multi-boop? If fullscreen FX, collapse cleanly so user sees full fireworks!
+    if (mode === "fullscreen" && dom.emojiDrawer && !dom.emojiDrawer.classList.contains("hidden")) {
+      dom.emojiDrawer.classList.add("hidden");
+      if (dom.btnMoreEmoji) {
+        dom.btnMoreEmoji.classList.remove("open");
+        dom.btnMoreEmoji.setAttribute("aria-expanded", "false");
+      }
     }
   });
 
