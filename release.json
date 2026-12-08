@@ -1,8 +1,16 @@
-{
-  "app": "Boop",
-  "version": "6.0.0",
-  "githubRepo": "https://github.com/Qingyumin/boop",
-  "pagesUrl": "https://qingyumin.github.io/boop/",
-  "adminUrl": "https://qingyumin.github.io/boop/admin.html",
-  "relay": "https-sse-realtime"
+﻿{
+    "features":  [
+                     "social-gravity-bhattacharyya-haversine-distance",
+                     "162-capsules-8-dimensions",
+                     "passwordless-avatar-gender-city-card",
+                     "dual-lobby-force-graph-and-list",
+                     "5-theme-palettes",
+                     "gentle-float-and-fullscreen-firework-bomb"
+                 ],
+    "version":  "7.0.0",
+    "relay":  "https-sse-realtime",
+    "adminUrl":  "https://qingyumin.github.io/boop/admin.html",
+    "app":  "Boop",
+    "pagesUrl":  "https://qingyumin.github.io/boop/",
+    "githubRepo":  "https://github.com/Qingyumin/boop"
 }

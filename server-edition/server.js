@@ -21,6 +21,7 @@ const os = require("os");
 
 const store = require("./src/store");
 const aiGateway = require("./src/ai-gateway");
+const distEngine = require("./public/distance-engine");
 
 const PORT = Number(process.env.PORT || 3680);
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -36,12 +37,7 @@ const MIME_TYPES = {
   ".png": "image/png"
 };
 
-const TAG_CATALOG = [
-  { id: "music", name: "音乐", tags: ["落日飞车", "坂本龙一", "周杰伦", "摇滚现场", "黑胶爵士"] },
-  { id: "screen", name: "影视", tags: ["绝命毒师", "王家卫", "吉卜力", "科幻迷", "悬疑推理"] },
-  { id: "game", name: "游戏", tags: ["塞尔达", "博德之门", "艾尔登法环", "小丑牌", "Steam独立"] },
-  { id: "life", name: "生活运动", tags: ["羽毛球", "徒步露营", "手冲咖啡", "摄影扫街", "撸猫派"] }
-];
+const TAG_CATALOG = distEngine.CAPSULE_CATEGORIES;
 
 const ICEBREAKER_DECK = [
   "刷过三遍以上的一部剧或电影？",
@@ -50,35 +46,10 @@ const ICEBREAKER_DECK = [
   "最近哪一瞬间让你觉得很治愈？"
 ];
 
-function getCapsuleWeights(tags = []) {
-  const n = tags.length;
-  if (!n) return [];
-  const raw = tags.map((_, i) => Math.max(1, n - i + 0.6));
-  const sum = raw.reduce((a, b) => a + b, 0);
-  const pcts = raw.map((w) => Math.round((w / sum) * 100));
-  const diff = 100 - pcts.reduce((a, b) => a + b, 0);
-  pcts[0] += diff;
-  return pcts;
-}
-
-function computeResonance(tagsA = [], tagsB = []) {
-  if (!tagsA.length || !tagsB.length) return { score: 0, sharedTags: [] };
-  const wA = getCapsuleWeights(tagsA);
-  const wB = getCapsuleWeights(tagsB);
-  const mapA = new Map(tagsA.map((t, i) => [t, wA[i]]));
-  const mapB = new Map(tagsB.map((t, i) => [t, wB[i]]));
-  const sharedTags = tagsA.filter((t) => mapB.has(t));
-  if (!sharedTags.length) return { score: 18, sharedTags: [] };
-
-  let hitA = 0;
-  let hitB = 0;
-  for (const t of sharedTags) {
-    hitA += mapA.get(t) || 0;
-    hitB += mapB.get(t) || 0;
-  }
-  const weightedOverlap = Math.round((hitA + hitB) / 2);
-  const score = Math.min(99, Math.max(35, 32 + Math.round(weightedOverlap * 0.72)));
-  return { score, sharedTags };
+function computeResonance(userOrTagsA = [], userOrTagsB = []) {
+  const uA = Array.isArray(userOrTagsA) ? { tags: userOrTagsA } : userOrTagsA;
+  const uB = Array.isArray(userOrTagsB) ? { tags: userOrTagsB } : userOrTagsB;
+  return distEngine.computeSocialDistance(uA, uB);
 }
 
 // Live Real-Human State
@@ -123,7 +94,11 @@ function getRealOnlineUsersSnapshot() {
     users.push({
       uid,
       alias: rep.alias,
-      statusLine: rep.statusLine || "在线等一位真人实时敲字同频",
+      gender: rep.gender || "",
+      province: rep.province || "",
+      city: rep.city || "",
+      avatar: rep.avatar || "av_cat",
+      statusLine: rep.statusLine || "",
       personaBio: rep.personaBio || "",
       tags: rep.tags || [],
       vibeScore: rep.vibeScore || 5.0,
@@ -133,10 +108,6 @@ function getRealOnlineUsersSnapshot() {
   return users;
 }
 
-/**
- * Push real-time Lobby update (online count, real online people, real tag counts, queue size)
- * to every authenticated client!
- */
 function broadcastLobbyPresence() {
   const allOnline = getRealOnlineUsersSnapshot();
   const tagCounts = {};
@@ -151,19 +122,21 @@ function broadcastLobbyPresence() {
     const peers = allOnline
       .filter((u) => u.uid !== client.uid)
       .map((u) => {
-        const res = computeResonance(client.tags, u.tags, u.vibeScore);
+        const res = computeResonance(client, u);
         return {
           ...u,
+          distance: res.distance,
+          distanceLabel: res.distanceLabel,
+          geoKm: res.geoKm,
           resonanceScore: res.score,
           sharedTags: res.sharedTags
         };
       })
       .sort((a, b) => {
-        // Put available ("idle" / "matching") humans above busy ("in_room") humans, then sort by resonance
         const availA = a.presence === "in_room" ? 0 : 1;
         const availB = b.presence === "in_room" ? 0 : 1;
         if (availA !== availB) return availB - availA;
-        return b.resonanceScore - a.resonanceScore;
+        return a.distance - b.distance;
       });
 
     const onlineUidSet = new Set(allOnline.map((u) => u.uid));
@@ -317,6 +290,10 @@ function buildRoster(room) {
           online: true,
           uid: p.uid,
           alias: p.alias,
+          gender: p.gender || "",
+          province: p.province || "",
+          city: p.city || "",
+          avatar: p.avatar || "av_cat",
           statusLine: p.statusLine || "",
           personaBio: p.personaBio || "",
           tags: p.tags || [],
@@ -580,6 +557,10 @@ function handleClientMessage(client, msg) {
     }
     client.authToken = user.authToken;
     client.alias = user.alias;
+    client.gender = user.gender;
+    client.province = user.province;
+    client.city = user.city;
+    client.avatar = user.avatar;
     client.statusLine = user.statusLine;
     client.personaBio = user.personaBio;
     client.tags = user.tags;
@@ -591,19 +572,27 @@ function handleClientMessage(client, msg) {
     return;
   }
 
-  // 2. Real User Registration / Profile Update (`register_profile`)
+  // 2. Passwordless Profile Card Update (`register_profile`)
   if (msg.type === "register_profile") {
     try {
       const user = store.upsertRealUser({
         uid: msg.uid || client.uid,
         authToken: msg.authToken || client.authToken,
         alias: msg.alias,
+        gender: msg.gender,
+        province: msg.province,
+        city: msg.city,
+        avatar: msg.avatar,
         statusLine: msg.statusLine,
         personaBio: msg.personaBio,
         tags: msg.tags
       });
       client.authToken = user.authToken;
       client.alias = user.alias;
+      client.gender = user.gender;
+      client.province = user.province;
+      client.city = user.city;
+      client.avatar = user.avatar;
       client.statusLine = user.statusLine;
       client.personaBio = user.personaBio;
       client.tags = user.tags;
@@ -659,8 +648,11 @@ function handleClientMessage(client, msg) {
       callId,
       fromUid: client.uid,
       fromAlias: client.alias,
+      fromAvatar: client.avatar || "av_cat",
+      fromCity: client.city ? `${client.province}·${client.city}` : "",
       fromStatus: client.statusLine,
       sharedTags: res.sharedTags,
+      distance: res.distance,
       resonanceScore: res.score
     });
     return;
@@ -715,7 +707,7 @@ function handleClientMessage(client, msg) {
     let bestScore = -1;
     for (const candidate of matchQueue) {
       if (candidate !== client && candidate.uid !== client.uid && !candidate.socket.destroyed) {
-        const res = computeResonance(client.tags, candidate.tags, candidate.vibeScore);
+        const res = computeResonance(client, candidate);
         const focusBonus = focusTag && (candidate.focusTag === focusTag || candidate.tags.includes(focusTag)) ? 25 : 0;
         const total = res.score + focusBonus;
         if (total > bestScore) {
@@ -956,7 +948,13 @@ function handleClientMessage(client, msg) {
   }
 
   if (msg.type === "reaction_wave") {
-    broadcastRoom(room, { type: "reaction_wave", seat: client.seat, kind: msg.kind || "spark", xRatio: Number(msg.xRatio || 0.5) });
+    broadcastRoom(room, {
+      type: "reaction_wave",
+      seat: client.seat,
+      kind: msg.kind || "heart",
+      mode: msg.mode || "float",
+      xRatio: Number(msg.xRatio || 0.5)
+    });
     return;
   }
 
@@ -987,7 +985,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({
       ok: true,
-      version: "6.0.0",
+      version: "7.0.0",
       realOnlineUsers: authedByUid.size,
       activeRooms: rooms.size,
       uptimeSec: Math.round(process.uptime())
@@ -995,11 +993,11 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (urlObj.pathname === "/api/info" && req.method === "GET") {
+  if ((urlObj.pathname === "/api/info" || urlObj.pathname === "/api/public/info") && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify({
       app: "Boop",
-      version: "6.0.0",
+      version: "7.0.0",
       port: PORT,
       lanUrls: getLanUrls(),
       realOnlineCount: authedByUid.size,

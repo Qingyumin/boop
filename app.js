@@ -1,5 +1,7 @@
 /**
- * Boop 6.1 · Weighted Interest Capsules + Mutual AI Bot Handover + Clear Room Exit
+ * Boop 7.0 · Core Social Gravity Engine + Force-Directed Distance Network +
+ * Passwordless Profile (Avatar/Gender/City/168 Capsules) + Theme Palettes +
+ * Gentle Floating vs Full-Screen Burst Shared Reactions
  */
 
 (() => {
@@ -7,60 +9,32 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
+  const Engine = window.BoopDistanceEngine;
   const qs = new URLSearchParams(location.search);
-  const storePrefix = qs.get("slot") ? `boop6_${qs.get("slot")}_` : "boop6_";
-
-  // 100% Pure Interest & Hobby Categories (Zero vague work/slacking filler words!)
-  const INTEREST_CATEGORIES = [
-    { id: "music", name: "音乐", tags: ["落日飞车", "坂本龙一", "周杰伦", "摇滚现场", "黑胶爵士"] },
-    { id: "screen", name: "影视", tags: ["绝命毒师", "王家卫", "吉卜力", "科幻迷", "悬疑推理"] },
-    { id: "game", name: "游戏", tags: ["塞尔达", "博德之门", "艾尔登法环", "小丑牌", "Steam独立"] },
-    { id: "life", name: "运动生活", tags: ["羽毛球", "徒步露营", "手冲咖啡", "摄影扫街", "撸猫派"] }
-  ];
-  const ALL_PRESET_TAGS = INTEREST_CATEGORIES.flatMap((c) => c.tags);
-  const LEGACY_STATUS_WORDS = new Set(["摸鱼", "冰美式", "刚散会", "拼奶茶", "白噪音", "夜猫子", "日常吹水"]);
+  const storePrefix = qs.get("slot") ? `boop7_${qs.get("slot")}_` : "boop7_";
 
   const TOPICS = [
     "刷过三遍以上的一部剧或电影？",
     "明天突然放假七天，第一站去哪？",
     "耳机里最舍不得切走的一首歌？",
-    "最近哪一瞬间让你觉得很治愈？"
+    "最近哪一瞬间让你觉得很治愈？",
+    "周末你更喜欢窝在家里充电，还是出门追风？"
   ];
 
-  // Priority-Weighted Capsule Percentage Calculator (Sums strictly to 100%)
-  function getCapsuleWeights(tags = []) {
-    const n = tags.length;
-    if (!n) return [];
-    const raw = tags.map((_, i) => Math.max(1, n - i + 0.6));
-    const sum = raw.reduce((a, b) => a + b, 0);
-    const pcts = raw.map((w) => Math.round((w / sum) * 100));
-    const diff = 100 - pcts.reduce((a, b) => a + b, 0);
-    pcts[0] += diff;
-    return pcts;
-  }
+  const REACTION_CATALOG = {
+    heart:    { icon: "♥", label: "比心", mode: "float", color: "#FF6B9E" },
+    bubble:   { icon: "◌", label: "轻泡泡", mode: "float", color: "#7CE8FF" },
+    sakura:   { icon: "✿", label: "落樱", mode: "float", color: "#FFB3D1" },
+    coffee:   { icon: "✦", label: "干杯", mode: "float", color: "#F3C69F" },
+    pat:      { icon: "◡̈", label: "摸摸头", mode: "float", color: "#D4F872" },
+    moon:     { icon: "☾", label: "吹晚风", mode: "float", color: "#C3B8FF" },
+    firework: { icon: "✺", label: "漫天烟花", mode: "fullscreen", color: "#FFE270" },
+    bomb:     { icon: "✸", label: "超新星炸弹", mode: "fullscreen", color: "#FF5D73" }
+  };
 
-  // Weighted Resonance Match Score (0-99) between two real humans
-  function calcWeightedMatch(tagsA = [], tagsB = []) {
-    if (!tagsA.length || !tagsB.length) return { score: 20, sharedTags: [] };
-    const wA = getCapsuleWeights(tagsA);
-    const wB = getCapsuleWeights(tagsB);
-    const mapA = new Map(tagsA.map((t, i) => [t, wA[i]]));
-    const mapB = new Map(tagsB.map((t, i) => [t, wB[i]]));
-    const sharedTags = tagsA.filter((t) => mapB.has(t));
-    if (!sharedTags.length) return { score: 25, sharedTags: [] };
-
-    let hitA = 0;
-    let hitB = 0;
-    for (const t of sharedTags) {
-      hitA += mapA.get(t) || 0;
-      hitB += mapB.get(t) || 0;
-    }
-    const avgWeight = Math.round((hitA + hitB) / 2);
-    const score = Math.min(99, Math.max(45, 34 + Math.round(avgWeight * 0.72)));
-    return { score, sharedTags };
-  }
-
-  // Clean Tactile WebAudio
+  // =========================================================================
+  // TACTILE WEB AUDIO (Keystrokes, Gentle Breeze Chimes & Full-Screen Booms)
+  // =========================================================================
   class Sound {
     constructor() { this.ctx = null; this.ringTimer = null; }
     ensure() {
@@ -80,12 +54,27 @@
       o.type = "sine";
       o.frequency.setValueAtTime(hz + (Math.random() - 0.5) * 30, t);
       o.frequency.exponentialRampToValueAtTime(hz * 1.18, t + 0.028);
-      g.gain.setValueAtTime(0.026, t);
+      g.gain.setValueAtTime(0.024, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
       o.connect(g); g.connect(ctx.destination);
       o.start(t); o.stop(t + 0.035);
     }
     rub() { this.tick(210); }
+    breeze() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      [587.33, 783.99].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f, t + i * 0.06);
+        g.gain.setValueAtTime(0.025, t + i * 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.22);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.24);
+      });
+    }
     chime() {
       const ctx = this.ensure();
       if (!ctx) return;
@@ -95,11 +84,25 @@
         const g = ctx.createGain();
         o.type = "sine";
         o.frequency.setValueAtTime(f, t + i * 0.045);
-        g.gain.setValueAtTime(0.042, t + i * 0.045);
+        g.gain.setValueAtTime(0.04, t + i * 0.045);
         g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.045 + 0.14);
         o.connect(g); g.connect(ctx.destination);
         o.start(t + i * 0.045); o.stop(t + i * 0.045 + 0.15);
       });
+    }
+    boom() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(170, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.36);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.4);
     }
     startRing() {
       this.stopRing();
@@ -112,11 +115,18 @@
   }
   const sound = new Sound();
 
-  class FxCanvas {
-    constructor(el) {
-      this.el = el;
-      this.ctx = el.getContext("2d");
-      this.items = [];
+  // =========================================================================
+  // FULL-SCREEN SPECTACLE ENGINE (Fireworks Multi-Burst & Supernova Bomb!)
+  // =========================================================================
+  class FullScreenFx {
+    constructor(canvas, floatLayer, shell) {
+      this.el = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.floatLayer = floatLayer;
+      this.shell = shell;
+      this.laneCursor = 0;
+      this.particles = [];
+      this.rings = [];
       this.running = false;
       this.resize();
       window.addEventListener("resize", () => this.resize());
@@ -129,75 +139,586 @@
       this.el.height = this.h * dpr;
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    burst(kind = "heart") {
-      const color = kind === "heart" ? "#FF6B8B" : "#D4F872";
-      for (let i = 0; i < 7; i++) {
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.2;
-        const s = 5 + Math.random() * 6;
-        this.items.push({
-          color,
-          x: this.w * 0.5 + (Math.random() - 0.5) * 40,
-          y: this.h * 0.52,
-          vx: Math.cos(a) * s,
-          vy: Math.sin(a) * s - 2,
-          r: 6 + Math.random() * 4,
-          born: performance.now()
+    // Gentle floating drift across screen (non-explosive, poetic & light!)
+    spawnGentleFloat(kind = "heart", xRatio = 0.5) {
+      const meta = REACTION_CATALOG[kind] || REACTION_CATALOG.heart;
+      sound.breeze();
+      const lanes = [14, 58, 34, 66, 22, 48];
+      const lanePct = lanes[this.laneCursor % lanes.length] + (Math.random() - 0.5) * 4;
+      this.laneCursor += 1;
+      const chip = document.createElement("div");
+      chip.className = "gentle-float-item";
+      chip.style.left = `${lanePct}%`;
+      chip.innerHTML = `<span style="color:${meta.color};font-size:17px;">${meta.icon}</span><span>${meta.label}</span>`;
+      this.floatLayer.appendChild(chip);
+      setTimeout(() => chip.remove(), 4200);
+    }
+    // Fullscreen Firework Salvo or Supernova Bomb!
+    triggerFullScreen(kind = "firework") {
+      if (kind === "bomb") {
+        sound.boom();
+        this.shell.classList.remove("shake");
+        void this.shell.offsetWidth;
+        this.shell.classList.add("shake");
+
+        const cx = this.w * 0.5;
+        const cy = this.h * 0.44;
+        this.rings.push({ x: cx, y: cy, r: 10, maxR: Math.max(this.w, this.h) * 0.72, alpha: 0.9, color: "#FF5D73" });
+        const colors = ["#FF5D73", "#FFB86B", "#FFE270", "#FFFFFF", "#FF7EB6"];
+        for (let i = 0; i < 95; i++) {
+          const a = (Math.PI * 2 * i) / 95 + (Math.random() - 0.5) * 0.15;
+          const sp = 3 + Math.random() * 11;
+          this.particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            g: 0.12,
+            drag: 0.97,
+            size: 3 + Math.random() * 4.5,
+            alpha: 1,
+            decay: 0.014 + Math.random() * 0.01,
+            color: colors[i % colors.length]
+          });
+        }
+        this.startLoop();
+      } else {
+        // Multi-salvo full-screen fireworks across top, middle, and bottom!
+        const palette = [
+          ["#FFE270", "#FF9A5A", "#FFF6CC"],
+          ["#FF7EB6", "#7CE8FF", "#E4C7FF"],
+          ["#D4F872", "#7CF29C", "#7CE8FF"],
+          ["#FF9A5A", "#FF5D9E", "#FFE270"],
+          ["#7CE8FF", "#C3B8FF", "#FFFFFF"]
+        ];
+        const coords = [
+          [0.24, 0.20],
+          [0.74, 0.28],
+          [0.48, 0.48],
+          [0.26, 0.68],
+          [0.72, 0.62]
+        ];
+        [0, 140, 280, 440, 600].forEach((delay, idx) => {
+          setTimeout(() => {
+            sound.chime();
+            const [rx, ry] = coords[idx % coords.length];
+            const cx = this.w * rx;
+            const cy = this.h * ry;
+            const cols = palette[idx % palette.length];
+            this.rings.push({ x: cx, y: cy, r: 8, maxR: 210, alpha: 0.72, color: cols[0] });
+            for (let i = 0; i < 64; i++) {
+              const a = (Math.PI * 2 * i) / 64;
+              const sp = 3.0 + Math.random() * 8.6;
+              this.particles.push({
+                x: cx, y: cy,
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                g: 0.08,
+                drag: 0.975,
+                size: 2.6 + Math.random() * 3.2,
+                alpha: 1,
+                decay: 0.014 + Math.random() * 0.009,
+                color: cols[i % cols.length]
+              });
+            }
+            this.startLoop();
+          }, delay);
         });
       }
+    }
+    play(kind, mode) {
+      const m = mode || REACTION_CATALOG[kind]?.mode || "float";
+      if (m === "fullscreen" || kind === "firework" || kind === "bomb") {
+        this.triggerFullScreen(kind);
+      } else {
+        this.spawnGentleFloat(kind, 0.35 + Math.random() * 0.3);
+      }
+    }
+    startLoop() {
       if (!this.running) {
         this.running = true;
-        requestAnimationFrame((t) => this.frame(t));
+        requestAnimationFrame(() => this.loop());
       }
     }
-    frame(now) {
-      const ctx = this.ctx;
-      ctx.clearRect(0, 0, this.w, this.h);
-      for (let i = this.items.length - 1; i >= 0; i--) {
-        const p = this.items[i];
-        const age = now - p.born;
-        if (age > 1400) { this.items.splice(i, 1); continue; }
-        p.vy += 0.32; p.x += p.vx; p.y += p.vy;
-        ctx.globalAlpha = Math.max(0, 1 - age / 1400);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+    loop() {
+      this.ctx.clearRect(0, 0, this.w, this.h);
+      this.rings = this.rings.filter((r) => r.alpha > 0.02);
+      for (const r of this.rings) {
+        r.r += (r.maxR - r.r) * 0.12;
+        r.alpha *= 0.90;
+        this.ctx.save();
+        this.ctx.globalAlpha = r.alpha;
+        this.ctx.strokeStyle = r.color;
+        this.ctx.lineWidth = 3;
+        this.ctx.beginPath();
+        this.ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        this.ctx.stroke();
+        this.ctx.restore();
       }
-      ctx.globalAlpha = 1;
-      if (this.items.length) requestAnimationFrame((t) => this.frame(t));
-      else this.running = false;
+
+      this.particles = this.particles.filter((p) => p.alpha > 0.03);
+      for (const p of this.particles) {
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.g;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        this.ctx.save();
+        this.ctx.globalAlpha = Math.max(0, p.alpha);
+        this.ctx.fillStyle = p.color;
+        this.ctx.beginPath();
+        this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.restore();
+      }
+
+      if (this.particles.length || this.rings.length) {
+        requestAnimationFrame(() => this.loop());
+      } else {
+        this.running = false;
+      }
     }
   }
-  const fx = new FxCanvas(document.getElementById("fx-canvas"));
 
+  // =========================================================================
+  // DYNAMIC SOCIAL DISTANCE NETWORK GRAPH (Spring-Coulomb Physics Engine)
+  // =========================================================================
+  class SocialForceGraph {
+    constructor(canvas, onSelectPeer) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.onSelectPeer = onSelectPeer;
+      this.nodes = new Map(); // uid -> physics node
+      this.imgCache = new Map();
+      this.selectedUid = null;
+      this.draggingNode = null;
+      this.phase = 0;
+      this.active = false;
+      this.bindEvents();
+      window.addEventListener("resize", () => this.resize());
+    }
+    getImg(avatarVal) {
+      const url = Engine.resolveAvatarUrl(avatarVal);
+      if (this.imgCache.has(url)) return this.imgCache.get(url);
+      const img = new Image();
+      img.src = url;
+      this.imgCache.set(url, img);
+      return img;
+    }
+    resize() {
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.w = rect.width;
+      this.h = rect.height;
+      this.canvas.width = this.w * dpr;
+      this.canvas.height = this.h * dpr;
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    syncPeers(me, peers) {
+      this.me = me;
+      this.resize();
+      const cx = (this.w || 360) / 2;
+      const cy = (this.h || 380) * 0.46;
+      const maxOrbit = Math.min(cx, cy) * 0.82;
+
+      const validIds = new Set(peers.map((p) => p.uid));
+      for (const id of this.nodes.keys()) {
+        if (!validIds.has(id)) this.nodes.delete(id);
+      }
+
+      peers.forEach((p, idx) => {
+        const dist = typeof p.distance === "number" ? p.distance : 0.45;
+        const targetR = Math.max(88, Math.min(maxOrbit, 78 + dist * (maxOrbit - 68)));
+        let node = this.nodes.get(p.uid);
+        if (!node) {
+          const angle = (idx / Math.max(1, peers.length)) * Math.PI * 2 - Math.PI / 3;
+          node = {
+            uid: p.uid,
+            x: cx + Math.cos(angle) * (targetR + 18),
+            y: cy + Math.sin(angle) * (targetR + 18),
+            vx: 0,
+            vy: 0,
+            r: 23
+          };
+          this.nodes.set(p.uid, node);
+        }
+        node.peer = p;
+        node.targetR = targetR;
+      });
+
+      // Auto-select closest peer if none selected or old selection left
+      if (peers.length > 0) {
+        if (!this.selectedUid || !this.nodes.has(this.selectedUid)) {
+          this.selectedUid = peers[0].uid;
+          this.onSelectPeer(peers[0]);
+        } else {
+          this.onSelectPeer(this.nodes.get(this.selectedUid).peer);
+        }
+      } else {
+        this.selectedUid = null;
+        this.onSelectPeer(null);
+      }
+
+      if (!this.active) {
+        this.active = true;
+        requestAnimationFrame(() => this.tick());
+      }
+    }
+    bindEvents() {
+      const getPos = (e) => {
+        const rect = this.canvas.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+      };
+      const onDown = (e) => {
+        const { x, y } = getPos(e);
+        for (const node of this.nodes.values()) {
+          if (Math.hypot(x - node.x, y - node.y) <= node.r + 10) {
+            this.selectedUid = node.uid;
+            this.draggingNode = node;
+            sound.tick(540);
+            this.onSelectPeer(node.peer);
+            return;
+          }
+        }
+      };
+      const onMove = (e) => {
+        if (!this.draggingNode) return;
+        const { x, y } = getPos(e);
+        this.draggingNode.x = Math.max(30, Math.min(this.w - 30, x));
+        this.draggingNode.y = Math.max(30, Math.min(this.h - 70, y));
+        this.draggingNode.vx = 0;
+        this.draggingNode.vy = 0;
+      };
+      const onUp = () => { this.draggingNode = null; };
+
+      this.canvas.addEventListener("mousedown", onDown);
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+      this.canvas.addEventListener("touchstart", onDown, { passive: true });
+      window.addEventListener("touchmove", onMove, { passive: true });
+      window.addEventListener("touchend", onUp);
+    }
+    tick() {
+      if (!this.active) return;
+      if (!this.w || !this.h) this.resize();
+      const w = this.w || 360;
+      const h = this.h || 380;
+      const cx = w / 2;
+      const cy = this.nodes.size > 0 ? h * 0.43 : h * 0.5;
+      this.phase += 0.025;
+
+      const styles = getComputedStyle(document.documentElement);
+      const accent = styles.getPropertyValue("--accent").trim() || "#D4F872";
+      const text1 = styles.getPropertyValue("--text-1").trim() || "#F5F5F7";
+      const text2 = styles.getPropertyValue("--text-2").trim() || "#9898A4";
+      const graphLine = styles.getPropertyValue("--graph-line").trim() || "rgba(212,248,114,0.34)";
+      const graphRing = styles.getPropertyValue("--graph-ring").trim() || "rgba(255,255,255,0.06)";
+      const surf2 = styles.getPropertyValue("--surface-2").trim() || "#22222C";
+
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Draw Gravitational Distance Orbits (0.25 AU, 0.55 AU, 0.85 AU)
+      const maxR = Math.min(cx, cy) * 0.86;
+      [0.34, 0.64, 0.94].forEach((ratio, idx) => {
+        ctx.save();
+        ctx.strokeStyle = graphRing;
+        ctx.lineWidth = 1;
+        ctx.setLineDash(idx === 1 ? [4, 5] : []);
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 2. Step Spring-Coulomb Physics for Peer Nodes
+      const arr = Array.from(this.nodes.values());
+      for (let i = 0; i < arr.length; i++) {
+        const n = arr[i];
+        if (n === this.draggingNode) continue;
+
+        // Radial Hooke spring toward exact metric distance targetR!
+        const dx = n.x - cx;
+        const dy = n.y - cy;
+        const distPx = Math.hypot(dx, dy) || 1;
+        const radialErr = n.targetR - distPx;
+        const kSpring = 0.045;
+        n.vx += (dx / distPx) * radialErr * kSpring;
+        n.vy += (dy / distPx) * radialErr * kSpring;
+
+        // Gentle orbital tangential drift so the star-map feels alive
+        n.vx += (-dy / distPx) * 0.035;
+        n.vy += (dx / distPx) * 0.035;
+
+        // Pairwise Coulomb repulsion so avatars never overlap
+        for (let j = i + 1; j < arr.length; j++) {
+          const m = arr[j];
+          const rx = n.x - m.x;
+          const ry = n.y - m.y;
+          const d2 = rx * rx + ry * ry;
+          const minSep = 62;
+          if (d2 < minSep * minSep && d2 > 0.1) {
+            const d = Math.sqrt(d2);
+            const push = (minSep - d) * 0.08;
+            const ux = rx / d;
+            const uy = ry / d;
+            n.vx += ux * push;
+            n.vy += uy * push;
+            if (m !== this.draggingNode) {
+              m.vx -= ux * push;
+              m.vy -= uy * push;
+            }
+          }
+        }
+
+        n.vx *= 0.84;
+        n.vy *= 0.84;
+        n.x = Math.max(32, Math.min(w - 32, n.x + n.vx));
+        n.y = Math.max(36, Math.min(h - 78, n.y + n.vy));
+      }
+
+      // 3. Draw Weighted Edges (Thickness & Pulse proportional to Coupling!)
+      for (const n of arr) {
+        const p = n.peer;
+        const strength = Math.max(0.18, 1 - (p.distance || 0.5));
+        const isSel = n.uid === this.selectedUid;
+
+        ctx.save();
+        ctx.strokeStyle = isSel ? accent : graphLine;
+        ctx.lineWidth = isSel ? 2.6 : 1 + strength * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(n.x, n.y);
+        ctx.stroke();
+
+        // Flowing signal pulse along edge
+        const tPulse = (this.phase * (0.35 + strength * 0.4)) % 1;
+        const px = cx + (n.x - cx) * tPulse;
+        const py = cy + (n.y - cy) * tPulse;
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(px, py, isSel ? 3.2 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Midpoint Distance Label (offset perpendicular to line so it never collides with text)
+        const mx = cx + (n.x - cx) * 0.44;
+        const my = cy + (n.y - cy) * 0.44;
+        const edx = n.x - cx;
+        const edy = n.y - cy;
+        const elen = Math.hypot(edx, edy) || 1;
+        const nx = -edy / elen;
+        const ny = edx / elen;
+        ctx.font = "600 10px -apple-system, PingFang SC, sans-serif";
+        ctx.fillStyle = text2;
+        ctx.textAlign = "center";
+        ctx.fillText(`${p.resonanceScore || 80}%`, mx + nx * 13, my + ny * 13);
+        ctx.restore();
+      }
+
+      // 4. Draw Center Self Node ("我")
+      const pulseR = 28 + Math.sin(this.phase * 1.4) * 3;
+      ctx.save();
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.16;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pulseR + 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      this.drawAvatarCircle(cx, cy, 26, this.me?.avatar, accent, 2.8);
+      ctx.save();
+      ctx.font = "600 12px -apple-system, PingFang SC, sans-serif";
+      ctx.fillStyle = text1;
+      ctx.textAlign = "center";
+      ctx.fillText(this.me?.alias || "我", cx, cy + 41);
+      ctx.restore();
+
+      // 5. Empty State Hint on Graph if Solo
+      if (arr.length === 0) {
+        ctx.save();
+        ctx.font = "500 13px -apple-system, PingFang SC, sans-serif";
+        ctx.fillStyle = text2;
+        ctx.textAlign = "center";
+        ctx.fillText("引力场已开启 · 分享链接邀朋友进入星图", cx, cy + 76);
+        ctx.restore();
+      }
+
+      // 6. Draw Peer Avatar Nodes
+      for (const n of arr) {
+        const p = n.peer;
+        const isSel = n.uid === this.selectedUid;
+        if (isSel) {
+          ctx.save();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r + 6, this.phase * 0.5, this.phase * 0.5 + Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        this.drawAvatarCircle(n.x, n.y, n.r, p.avatar, isSel ? accent : surf2, isSel ? 2.6 : 1.8);
+
+        ctx.save();
+        ctx.font = "600 12px -apple-system, PingFang SC, sans-serif";
+        ctx.fillStyle = text1;
+        ctx.textAlign = "center";
+        const loc = p.city ? ` · ${p.city}` : "";
+        const labelY = n.y < cy - 8 ? n.y - n.r - 10 : n.y + n.r + 15;
+        ctx.fillText(`${p.alias}${loc}`, n.x, labelY);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(() => this.tick());
+    }
+    drawAvatarCircle(x, y, r, avatarVal, borderColor, borderW) {
+      const ctx = this.ctx;
+      const img = this.getImg(avatarVal);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = "#22222C";
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = borderW;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // STATE & PERSISTENCE (Passwordless Local Card + Theme)
+  // =========================================================================
+  function loadSavedTags() {
+    try {
+      const t = JSON.parse(localStorage.getItem(storePrefix + "tags") || "null");
+      if (Array.isArray(t) && t.length) return t.slice(0, 10);
+    } catch (_) {}
+    return ["INFP", "落日飞车", "绝命毒师", "塞尔达", "羽毛球"];
+  }
+
+  const state = {
+    mode: "detecting",
+    ws: null,
+    theme: localStorage.getItem(storePrefix + "theme") || "obsidian",
+    lobbyMode: localStorage.getItem(storePrefix + "lobby_mode") || "graph",
+    uid: localStorage.getItem(storePrefix + "uid") || "",
+    authToken: localStorage.getItem(storePrefix + "token") || "",
+    alias: localStorage.getItem(storePrefix + "alias") || "",
+    gender: localStorage.getItem(storePrefix + "gender") || "男生",
+    province: localStorage.getItem(storePrefix + "province") || "上海",
+    city: localStorage.getItem(storePrefix + "city") || "静安",
+    avatar: localStorage.getItem(storePrefix + "avatar") || "av_cat",
+    tags: loadSavedTags(),
+    activeObDim: "persona",
+    activeEditDim: "persona",
+    filterTag: "",
+    matching: false,
+    onlineTotal: 1,
+    peers: [],
+    bonds: [],
+    activeCallId: null,
+    activeCallPeer: null,
+    roomCode: "",
+    seat: "A",
+    peerOnline: false,
+    peerAlias: "",
+    peerAvatar: "av_astro",
+    peerTags: [],
+    aiMyConsent: false,
+    aiMutualActive: false,
+    aiSessionId: 0,
+    mood: "normal",
+    composing: false,
+    imeText: "",
+    lastVal: "",
+    hesitateTimer: null,
+    pendingRoomUrl: (qs.get("room") || "").trim().toUpperCase(),
+    shareUrl: location.origin + location.pathname,
+    cloudLobbyEs: null,
+    cloudRoomEs: null,
+    cloudPeersMap: new Map(),
+    cloudHeartbeat: null,
+    cloudKeystrokeTimer: null,
+    cloudPendingFrame: null,
+    cloudKeepPeer: false
+  };
+
+  // Invite URL Auto-Fill
+  const inviteParam = qs.get("invite");
+  if (inviteParam) {
+    const parts = inviteParam.split(":");
+    if (parts.length >= 2) {
+      state.uid = parts[0];
+      state.authToken = parts[1];
+      if (parts[2]) state.alias = decodeURIComponent(parts.slice(2).join(":"));
+      localStorage.setItem(storePrefix + "uid", state.uid);
+      localStorage.setItem(storePrefix + "token", state.authToken);
+      if (state.alias) localStorage.setItem(storePrefix + "alias", state.alias);
+    }
+    history.replaceState({}, "", location.pathname);
+  }
+
+  // =========================================================================
+  // DOM REFERENCES
+  // =========================================================================
   const $ = (id) => document.getElementById(id);
   const dom = {
     shell: $("app-shell"),
+    floatLayer: $("float-layer"),
+    themePop: $("theme-pop"),
     vOnboard: $("view-onboard"),
     vLobby: $("view-lobby"),
     vLive: $("view-live"),
-
+    // Onboard Card
     obForm: $("onboard-form"),
+    obAvatarPreview: $("ob-avatar-preview"),
+    obAvatarFile: $("ob-avatar-file"),
+    obAvatarStrip: $("ob-avatar-strip"),
     obAlias: $("ob-alias"),
-    obPills: $("ob-pills"),
-
+    obGenderGroup: $("ob-gender-group"),
+    obProv: $("ob-prov"),
+    obCity: $("ob-city"),
+    obSelCount: $("ob-sel-count"),
+    obSelectedPills: $("ob-selected-pills"),
+    obDimTabs: $("ob-dim-tabs"),
+    obDimPool: $("ob-dim-pool"),
+    // Lobby
     onlineLabel: $("online-count-label"),
-    btnEditMe: $("btn-edit-me"),
+    lobbyMyAvatar: $("lobby-my-avatar"),
     myNamePill: $("my-name-pill"),
+    myLocBadge: $("my-loc-badge"),
+    btnEditMe: $("btn-edit-me"),
     filterPills: $("filter-pills"),
+    lobbyGraphWrap: $("lobby-graph-wrap"),
+    networkCanvas: $("network-canvas"),
+    graphSelectedCard: $("graph-selected-card"),
+    lobbyListWrap: $("lobby-list-wrap"),
     peopleList: $("people-list"),
     savedSection: $("saved-section"),
     savedList: $("saved-list"),
     btnQuickMatch: $("btn-quick-match"),
     matchLabel: $("match-label"),
     btnOpenRoomSheet: $("btn-open-room-sheet"),
-
+    // Room
     btnLeave: $("btn-leave"),
+    peerAvatarHead: $("peer-avatar-head"),
     peerDot: $("peer-dot"),
     peerName: $("peer-name"),
     roomBadge: $("room-code-badge"),
     btnKeep: $("btn-keep"),
-
     peerBubble: $("peer-bubble"),
     topicPill: $("topic-pill"),
     aiPeerBadge: $("ai-peer-badge"),
@@ -207,218 +728,378 @@
     peerIme: $("peer-ime"),
     peerCaret: $("peer-caret"),
     peerStateTag: $("peer-state-tag"),
-
     btnTopic: $("btn-topic"),
     btnAi: $("btn-ai"),
     btnNudge: $("btn-nudge"),
-
-    selfBubble: $("self-bubble"),
-    btnClear: $("btn-clear"),
+    reactionTray: $("reaction-tray"),
     textarea: $("live-textarea"),
-    selfHint: $("self-hint"),
+    btnClear: $("btn-clear"),
     btnFlip: $("btn-flip"),
-
+    selfHint: $("self-hint"),
+    // Edit Sheet
     meModal: $("me-modal"),
+    editAvatarPreview: $("edit-avatar-preview"),
+    editAvatarFile: $("edit-avatar-file"),
+    editAvatarStrip: $("edit-avatar-strip"),
     editAlias: $("edit-alias"),
-    editPills: $("edit-pills"),
+    editGenderGroup: $("edit-gender-group"),
+    editProv: $("edit-prov"),
+    editCity: $("edit-city"),
+    editSelCount: $("edit-sel-count"),
+    editSelectedPills: $("edit-selected-pills"),
+    editDimTabs: $("edit-dim-tabs"),
+    editDimPool: $("edit-dim-pool"),
     btnSaveMe: $("btn-save-me"),
-
+    // Room & Call & AI Modals
     roomModal: $("room-modal"),
     btnCloseRoomModal: $("btn-close-room-modal"),
     btnNewRoom: $("btn-new-room"),
     joinRoomForm: $("join-room-form"),
     roomCodeInput: $("room-code-input"),
-
     callModal: $("call-modal"),
+    callAvatar: $("call-avatar"),
     callTitle: $("call-title"),
+    callSub: $("call-sub"),
     callTags: $("call-tags"),
     callInBtns: $("call-in-btns"),
     callOutBtns: $("call-out-btns"),
-    btnDecline: $("btn-decline"),
     btnAccept: $("btn-accept"),
+    btnDecline: $("btn-decline"),
     btnCancelCall: $("btn-cancel-call"),
-
     aiInviteModal: $("ai-invite-modal"),
     aiInviteTitle: $("ai-invite-title"),
-    btnAiDecline: $("btn-ai-decline"),
     btnAiAccept: $("btn-ai-accept"),
-
+    btnAiDecline: $("btn-ai-decline"),
     toast: $("toast")
   };
 
-  if (qs.get("invite")) {
-    const parts = qs.get("invite").split(":");
-    if (parts.length >= 2) {
-      localStorage.setItem(storePrefix + "uid", parts[0]);
-      localStorage.setItem(storePrefix + "token", parts[1]);
-      if (parts[2]) localStorage.setItem(storePrefix + "alias", decodeURIComponent(parts[2]));
+  const fx = new FullScreenFx($("fx-canvas"), dom.floatLayer, dom.shell);
+
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    dom.toast.textContent = text;
+    dom.toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => dom.toast.classList.add("hidden"), 2500);
+  }
+
+  function showView(v) {
+    [dom.vOnboard, dom.vLobby, dom.vLive].forEach((x) => x.classList.remove("active"));
+    v.classList.add("active");
+    if (v === dom.vLobby && state.lobbyMode === "graph") {
+      setTimeout(() => forceGraph.resize(), 40);
     }
   }
 
-  // Clean out old slacking status tags from localStorage automatically
-  let savedTags = [];
-  try {
-    savedTags = JSON.parse(localStorage.getItem(storePrefix + "tags") || "[]")
-      .filter((t) => t && !LEGACY_STATUS_WORDS.has(t));
-  } catch (_) {}
-  if (!savedTags.length) savedTags = ["落日飞车", "绝命毒师", "塞尔达"];
+  // =========================================================================
+  // THEME ENGINE (Obsidian / Morandi / Candy / Soda / Sunset)
+  // =========================================================================
+  function applyTheme(themeId) {
+    state.theme = themeId;
+    document.documentElement.setAttribute("data-theme", themeId);
+    localStorage.setItem(storePrefix + "theme", themeId);
+    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.setTheme === themeId);
+    });
+  }
+  applyTheme(state.theme);
 
-  const state = {
-    mode: location.hostname.endsWith("github.io") ? "cloud" : "ws",
-    shareUrl: location.origin + location.pathname.replace(/index\.html$/, ""),
-    uid: localStorage.getItem(storePrefix + "uid") || "",
-    authToken: localStorage.getItem(storePrefix + "token") || "",
-    alias: localStorage.getItem(storePrefix + "alias") || "",
-    tags: savedTags,
-    filterTag: "",
-    onlineTotal: 1,
-    peers: [],
-    bonds: JSON.parse(localStorage.getItem(storePrefix + "bonds") || "[]"),
-    matching: false,
-    pendingRoomUrl: qs.get("room") || "",
-    activeCallId: null,
-    activeCallPeer: null,
-    roomCode: "",
-    seat: "A",
-    peerUid: "",
-    peerAlias: "",
-    peerTags: [],
-    peerOnline: false,
-    aiMyConsent: false,
-    aiMutualActive: false,
-    aiSessionId: 0,
-    mood: "normal",
-    composing: false,
-    imeText: "",
-    lastVal: "",
-    hesitateTimer: null,
-    toastTimer: null,
-    ws: null,
-    cloudLobbyEs: null,
-    cloudRoomEs: null,
-    cloudPeersMap: new Map(),
-    cloudKeepPeer: false,
-    cloudKeystrokeTimer: null,
-    cloudPendingFrame: null
-  };
+  document.querySelectorAll(".js-toggle-theme").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dom.themePop.classList.toggle("hidden");
+    });
+  });
+  dom.themePop.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-set-theme]");
+    if (!b) return;
+    sound.tick(580);
+    applyTheme(b.dataset.setTheme);
+    dom.themePop.classList.add("hidden");
+  });
+  document.addEventListener("click", (e) => {
+    if (!dom.themePop.classList.contains("hidden") && !e.target.closest("#theme-pop") && !e.target.closest(".js-toggle-theme")) {
+      dom.themePop.classList.add("hidden");
+    }
+  });
 
-  function esc(s) {
-    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // =========================================================================
+  // AVATAR PICKER + CUSTOM IMAGE UPLOAD (Auto-crop 128x128 WebP/JPEG DataURL)
+  // =========================================================================
+  function renderAvatarStrip(stripEl, previewEl) {
+    previewEl.src = Engine.resolveAvatarUrl(state.avatar);
+    stripEl.innerHTML = Engine.PRESET_AVATARS.map((a) => `
+      <button type="button" class="avatar-preset-item ${state.avatar === a.id ? "active" : ""}" data-avatar-id="${a.id}" title="${a.label}">
+        <img src="${a.dataUrl}" alt="${a.label}" />
+      </button>
+    `).join("");
   }
 
-  function toast(msg) {
-    dom.toast.textContent = msg;
-    dom.toast.classList.remove("hidden");
-    clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => dom.toast.classList.add("hidden"), 2400);
+  function compressUploadedAvatar(file, cb) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 128;
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        cb(c.toDataURL("image/jpeg", 0.84));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
   }
 
-  function showView(el) {
-    [dom.vOnboard, dom.vLobby, dom.vLive].forEach((v) => v.classList.toggle("active", v === el));
+  function bindAvatarControls(stripEl, fileInput, previewEl) {
+    stripEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-avatar-id]");
+      if (!b) return;
+      sound.tick(520);
+      state.avatar = b.dataset.avatarId;
+      renderAvatarStrip(stripEl, previewEl);
+    });
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files && fileInput.files[0];
+      compressUploadedAvatar(f, (dataUrl) => {
+        state.avatar = dataUrl;
+        renderAvatarStrip(stripEl, previewEl);
+        toast("头像已裁剪上传");
+      });
+    });
   }
 
-  // Render Categorized Interest Capsules + Live Weight Percentage Badges
-  function renderCapsulePicker(container, selectedList) {
-    const weights = getCapsuleWeights(selectedList);
-    const weightMap = new Map(selectedList.map((t, i) => [t, weights[i]]));
-    const customTags = selectedList.filter((t) => !ALL_PRESET_TAGS.includes(t));
+  // =========================================================================
+  // PROVINCE & CITY CASCADE + 8-DIMENSION CAPSULE DRAWER
+  // =========================================================================
+  function initLocationSelects(provEl, cityEl, initProv, initCity) {
+    provEl.innerHTML = Engine.CHINA_LOCATIONS.map((p) => `<option value="${esc(p.prov)}">${esc(p.prov)}</option>`).join("");
+    provEl.value = Engine.CHINA_LOCATIONS.some((p) => p.prov === initProv) ? initProv : "上海";
 
-    const groupsHtml = INTEREST_CATEGORIES.map((cat) => {
-      const pills = cat.tags.map((t) => {
-        const on = weightMap.has(t);
-        const pct = on ? `<span class="pill-pct">${weightMap.get(t)}%</span>` : "";
-        return `<button type="button" class="pill ${on ? "selected" : ""}" data-pick-tag="${esc(t)}">${esc(t)}${pct}</button>`;
-      }).join("");
-      return `
-        <div class="cat-group">
-          <span class="cat-label">${esc(cat.name)}</span>
-          <div class="cat-pills">${pills}</div>
+    const fillCities = (wantedCity) => {
+      const found = Engine.CHINA_LOCATIONS.find((p) => p.prov === provEl.value) || Engine.CHINA_LOCATIONS[0];
+      cityEl.innerHTML = found.cities.map(([c]) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      if (wantedCity && found.cities.some(([c]) => c === wantedCity)) cityEl.value = wantedCity;
+    };
+    fillCities(initCity);
+    provEl.onchange = () => fillCities("");
+  }
+
+  function renderDimensionBuilder({ countEl, selectedEl, tabsEl, poolEl, activeDimKey }) {
+    const activeDim = state[activeDimKey];
+    const weights = Engine.getCapsuleWeights(state.tags);
+    countEl.textContent = `${state.tags.length} / 10`;
+
+    selectedEl.innerHTML = state.tags.map((t, idx) => `
+      <button type="button" class="pill selected" style="height:30px;padding:0 10px;font-size:12px;" data-remove-tag="${esc(t)}">
+        <span>${esc(t)}</span>
+        <span class="pill-pct">${weights[idx]}%</span>
+        <span style="opacity:0.65;margin-left:2px;">×</span>
+      </button>
+    `).join("");
+
+    tabsEl.innerHTML = [
+      ...Engine.CAPSULE_CATEGORIES.map((c) => `
+        <button type="button" class="dim-tab ${activeDim === c.id ? "active" : ""}" data-dim-id="${c.id}">${esc(c.name)}</button>
+      `),
+      `<button type="button" class="dim-tab ${activeDim === "custom" ? "active" : ""}" data-dim-id="custom">+ 自定义</button>`
+    ].join("");
+
+    if (activeDim === "custom") {
+      poolEl.innerHTML = `
+        <div class="custom-pill-form" style="width:100%;height:38px;justify-content:space-between;">
+          <input type="text" maxlength="10" placeholder="输入任何小众爱好、歌手、游戏或性格词..." style="width:100%;" data-custom-tag-inp />
+          <button type="button" data-custom-tag-btn>+</button>
         </div>
       `;
-    }).join("");
-
-    const customPills = customTags.map((t) => {
-      const pct = `<span class="pill-pct">${weightMap.get(t)}%</span>`;
-      return `<button type="button" class="pill selected" data-pick-tag="${esc(t)}">${esc(t)}${pct}</button>`;
-    }).join("");
-
-    const customSection = `
-      <div class="cat-group">
-        <span class="cat-label">自定义爱好</span>
-        <div class="cat-pills">
-          ${customPills}
-          <span class="custom-pill-form"><input type="text" maxlength="8" placeholder="添加兴趣" data-custom-input /><button type="button" data-custom-add>+</button></span>
-        </div>
-      </div>
-    `;
-
-    container.innerHTML = groupsHtml + customSection;
+    } else {
+      const cat = Engine.CAPSULE_CATEGORIES.find((c) => c.id === activeDim) || Engine.CAPSULE_CATEGORIES[0];
+      poolEl.innerHTML = cat.tags.map((t) => {
+        const idx = state.tags.indexOf(t);
+        const on = idx !== -1;
+        return `
+          <button type="button" class="pill ${on ? "selected" : ""}" style="height:32px;padding:0 12px;font-size:13px;" data-toggle-tag="${esc(t)}">
+            <span>${esc(t)}</span>
+            ${on ? `<span class="pill-pct">${weights[idx]}%</span>` : ""}
+          </button>
+        `;
+      }).join("");
+    }
   }
 
-  function bindCapsulePicker(container) {
-    container.addEventListener("click", (e) => {
-      const pill = e.target.closest("[data-pick-tag]");
-      if (pill) {
-        const t = pill.dataset.pickTag;
+  function bindDimensionBuilder(cfg) {
+    cfg.selectedEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-remove-tag]");
+      if (!b) return;
+      if (state.tags.length <= 2) { toast("至少保留 2 个胶囊用于计算引力距离"); return; }
+      sound.tick(420);
+      state.tags = state.tags.filter((x) => x !== b.dataset.removeTag);
+      renderDimensionBuilder(cfg);
+    });
+    cfg.tabsEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-dim-id]");
+      if (!b) return;
+      sound.tick(500);
+      state[cfg.activeDimKey] = b.dataset.dimId;
+      renderDimensionBuilder(cfg);
+    });
+    cfg.poolEl.addEventListener("click", (e) => {
+      const tBtn = e.target.closest("[data-toggle-tag]");
+      if (tBtn) {
+        sound.tick(520);
+        const t = tBtn.dataset.toggleTag;
         if (state.tags.includes(t)) {
-          if (state.tags.length <= 1) {
-            toast("至少保留 1 个兴趣胶囊用于匹配");
-            return;
-          }
-          state.tags = state.tags.filter((x) => x !== t);
+          if (state.tags.length > 2) state.tags = state.tags.filter((x) => x !== t);
         } else {
-          if (state.tags.length >= 5) {
-            toast("最多选 5 个核心兴趣（已替换最早一项）");
-            state.tags.shift();
-          }
+          if (state.tags.length >= 10) { toast("最多选择 10 个核心胶囊"); return; }
           state.tags.push(t);
         }
-        renderCapsulePicker(container, state.tags);
+        renderDimensionBuilder(cfg);
         return;
       }
-      const addBtn = e.target.closest("[data-custom-add]");
+      const addBtn = e.target.closest("[data-custom-tag-btn]");
       if (addBtn) {
-        const inp = container.querySelector("[data-custom-input]");
+        const inp = cfg.poolEl.querySelector("[data-custom-tag-inp]");
         const val = (inp?.value || "").trim().replace(/^#/, "");
         if (!val) return;
         if (!state.tags.includes(val)) {
-          if (state.tags.length >= 5) state.tags.shift();
+          if (state.tags.length >= 10) state.tags.pop();
           state.tags.push(val);
         }
-        renderCapsulePicker(container, state.tags);
+        renderDimensionBuilder(cfg);
       }
     });
-    container.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && e.target.matches("[data-custom-input]")) {
+    cfg.poolEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.matches("[data-custom-tag-inp]")) {
         e.preventDefault();
-        container.querySelector("[data-custom-add]")?.click();
+        cfg.poolEl.querySelector("[data-custom-tag-btn]")?.click();
       }
     });
   }
 
-  renderCapsulePicker(dom.obPills, state.tags);
-  bindCapsulePicker(dom.obPills);
-  bindCapsulePicker(dom.editPills);
+  const obBuilderCfg = {
+    countEl: dom.obSelCount,
+    selectedEl: dom.obSelectedPills,
+    tabsEl: dom.obDimTabs,
+    poolEl: dom.obDimPool,
+    activeDimKey: "activeObDim"
+  };
+  const editBuilderCfg = {
+    countEl: dom.editSelCount,
+    selectedEl: dom.editSelectedPills,
+    tabsEl: dom.editDimTabs,
+    poolEl: dom.editDimPool,
+    activeDimKey: "activeEditDim"
+  };
+
+  renderAvatarStrip(dom.obAvatarStrip, dom.obAvatarPreview);
+  bindAvatarControls(dom.obAvatarStrip, dom.obAvatarFile, dom.obAvatarPreview);
+  bindAvatarControls(dom.editAvatarStrip, dom.editAvatarFile, dom.editAvatarPreview);
+  initLocationSelects(dom.obProv, dom.obCity, state.province, state.city);
+  dom.obAlias.value = state.alias;
+  renderDimensionBuilder(obBuilderCfg);
+  bindDimensionBuilder(obBuilderCfg);
+  bindDimensionBuilder(editBuilderCfg);
+
+  dom.obGenderGroup.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gender]");
+    if (!b) return;
+    state.gender = b.dataset.gender;
+    dom.obGenderGroup.querySelectorAll(".gender-btn").forEach((x) => x.classList.toggle("active", x === b));
+  });
+  dom.editGenderGroup.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-edit-gender]");
+    if (!b) return;
+    state.gender = b.dataset.editGender;
+    dom.editGenderGroup.querySelectorAll(".gender-btn").forEach((x) => x.classList.toggle("active", x === b));
+  });
 
   // =========================================================================
-  // CLOUD AI BOT MULTI-TURN ENGINE (For GitHub Pages Serverless Mode)
+  // FORCE-DIRECTED GRAPH SELECTION CARD & LOBBY VIEW SWITCHER
+  // =========================================================================
+  const forceGraph = new SocialForceGraph(dom.networkCanvas, (peer) => {
+    if (!peer) {
+      dom.graphSelectedCard.classList.add("hidden");
+      return;
+    }
+    const busy = peer.presence === "in_room";
+    const locText = peer.city ? `${peer.province || ""}·${peer.city}` : "";
+    const kmText = typeof peer.geoKm === "number" ? (peer.geoKm <= 35 ? "同城" : `${peer.geoKm}km`) : "";
+    const shared = (peer.sharedTags && peer.sharedTags.length ? peer.sharedTags : (peer.tags || [])).slice(0, 3);
+
+    dom.graphSelectedCard.classList.remove("hidden");
+    dom.graphSelectedCard.innerHTML = `
+      <div class="person-left">
+        <img class="avatar-sm" src="${Engine.resolveAvatarUrl(peer.avatar)}" alt="" />
+        <div style="min-width:0;">
+          <div class="person-head" style="flex-wrap:wrap;gap:6px;">
+            <span class="person-name">${esc(peer.alias)}</span>
+            ${peer.gender && peer.gender !== "保密" ? `<span class="person-loc">${esc(peer.gender)}</span>` : ""}
+            <span class="match-score-pill">契合 ${peer.resonanceScore || 85}% · ${peer.distance || 0.25}AU</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-2);margin-top:3px;">
+            ${[locText, kmText, shared.map((t) => "#" + t).join(" ")].filter(Boolean).join(" · ")}
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn-boop ${busy ? "busy" : ""}" data-call-uid="${esc(peer.uid)}" ${busy ? "disabled" : ""}>
+        ${busy ? "在聊" : "噗噗"}
+      </button>
+    `;
+  });
+
+  function setLobbyMode(mode) {
+    state.lobbyMode = mode;
+    localStorage.setItem(storePrefix + "lobby_mode", mode);
+    document.querySelectorAll("[data-lobby-mode]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lobbyMode === mode);
+    });
+    dom.lobbyGraphWrap.classList.toggle("hidden", mode !== "graph");
+    dom.lobbyListWrap.classList.toggle("hidden", mode !== "list");
+    if (mode === "graph") {
+      setTimeout(() => {
+        forceGraph.resize();
+        renderLobby();
+      }, 20);
+    }
+  }
+  setLobbyMode(state.lobbyMode);
+
+  document.querySelectorAll("[data-lobby-mode]").forEach((b) => {
+    b.addEventListener("click", () => {
+      sound.tick(520);
+      setLobbyMode(b.dataset.lobbyMode);
+    });
+  });
+
+  // =========================================================================
+  // CLOUD AI BOT MULTI-TURN ENGINE (GitHub Pages Serverless Mode)
   // =========================================================================
   function buildCloudBotScript(turnIdx, myAlias, peerAlias, myTags, peerTags) {
     const shared = myTags.filter((t) => (peerTags || []).includes(t));
     const focus = shared[0] || myTags[0] || "音乐";
     const second = myTags[1] || peerTags?.[0] || "电影";
     const scripts = [
-      `[AI代聊] 嗨 ${peerAlias}！看胶囊咱俩「${focus}」权重都很高，我先替 ${myAlias} 打个招呼～`,
-      `[AI代聊] 哈哈真的巧！${myAlias}，你平时是下班窝家里刷「${focus}」，还是周末出门玩？`,
-      `[AI代聊] 我家主人除了「${focus}」，平时还把不少比重放在「${second}」上，你最近有新入坑的作品吗？`,
-      `[AI代聊] 太对味了！话题已经帮你们热好啦，两位真人敲任意键就能随时接管自己聊～`
+      `[AI代聊·${myAlias}] 嗨 ${peerAlias}！引力算法算出咱俩「${focus}」超合拍，先替主人打个招呼～`,
+      `[AI代聊·${myAlias}] 真的巧！${peerAlias}，平时你是周末宅家沉浸「${focus}」，还是随时出门玩？`,
+      `[AI代聊·${myAlias}] 我家主人除了「${focus}」，权重第二高的就是「${second}」，你最近有新入坑的宝藏吗？`,
+      `[AI代聊·${myAlias}] 场子已经帮两位热好啦，真人随时敲任意键就能一秒接管自己聊～`
     ];
     return scripts[turnIdx % scripts.length];
   }
 
   async function startCloudAiBotTurn(turnIdx, sessionId) {
     if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
-    // Turn 0, 2 -> Seat A speaks; Turn 1, 3 -> Seat B speaks
     const activeSeat = turnIdx % 2 === 0 ? "A" : "B";
     if (state.seat !== activeSeat) return;
 
@@ -430,31 +1111,22 @@
       dom.selfHint.textContent = "AI 机器人托管中 · 按任意键亲自接管";
       sound.tick(620);
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
-        t: "key",
-        source: "ai_twin",
-        text: slice,
-        composing: "",
-        mood: "normal"
+        t: "key", source: "ai_twin", text: slice, composing: "", mood: "normal"
       });
-      await new Promise((r) => setTimeout(r, 145));
+      await new Promise((r) => setTimeout(r, 140));
     }
 
-    await new Promise((r) => setTimeout(r, 950));
+    await new Promise((r) => setTimeout(r, 920));
     if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
 
-    // Flip finished sentence & pass baton to peer's AI Bot!
     dom.textarea.value = "";
     dom.selfHint.textContent = "AI 机器人托管中 · 等待对方 AI 回复";
     cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
-      t: "flip",
-      source: "ai_twin",
-      text: line,
-      nextAiTurn: turnIdx + 1,
-      sessionId
+      t: "flip", source: "ai_twin", text: line, nextAiTurn: turnIdx + 1, sessionId
     });
 
     if (turnIdx + 1 >= 4) {
-      stopCloudAiMode("AI 机器人已完成 4 轮破冰暖场，麦克风交还真人");
+      stopCloudAiMode("AI 机器人已完成 4 轮暖场，麦克风交还真人");
     }
   }
 
@@ -463,9 +1135,7 @@
     dom.btnAi.classList.toggle("active", active || state.aiMyConsent);
     dom.btnAi.textContent = active ? "停止托管" : state.aiMyConsent ? "等待接受..." : "AI 托管";
     dom.aiPeerBadge.classList.toggle("hidden", !active);
-    if (!active) {
-      dom.selfHint.textContent = `${dom.textarea.value.length} / 160`;
-    }
+    if (!active) dom.selfHint.textContent = `${dom.textarea.value.length} / 160`;
   }
 
   function stopCloudAiMode(reasonText = "") {
@@ -477,10 +1147,34 @@
   }
 
   // =========================================================================
-  // TRANSPORT LAYER: Local WebSocket OR GitHub Pages Cloud HTTPS Relay
+  // DUAL TRANSPORT: Local WebSocket OR GitHub Pages Cloud Relay
   // =========================================================================
-  const CLOUD_LOBBY_TOPIC = "boop_v6_lobby_qingyumin_global";
-  const CLOUD_ROOM_PREFIX = "boop_v6_room_qingyumin_";
+  const CLOUD_LOBBY_TOPIC = "boop_v7_lobby_qingyumin_global";
+  const CLOUD_ROOM_PREFIX = "boop_v7_room_qingyumin_";
+
+  function saveLocalProfile() {
+    localStorage.setItem(storePrefix + "uid", state.uid);
+    localStorage.setItem(storePrefix + "token", state.authToken);
+    localStorage.setItem(storePrefix + "alias", state.alias);
+    localStorage.setItem(storePrefix + "gender", state.gender);
+    localStorage.setItem(storePrefix + "province", state.province);
+    localStorage.setItem(storePrefix + "city", state.city);
+    localStorage.setItem(storePrefix + "avatar", state.avatar);
+    localStorage.setItem(storePrefix + "tags", JSON.stringify(state.tags));
+  }
+
+  function myProfilePacket() {
+    // On ntfy public relay, keep avatar compact (if custom Base64 > 8KB, send preset fallback on lobby broadcast)
+    const safeCloudAvatar = state.avatar.length > 8000 ? "av_cat" : state.avatar;
+    return {
+      alias: state.alias,
+      gender: state.gender,
+      province: state.province,
+      city: state.city,
+      avatar: safeCloudAvatar,
+      tags: state.tags
+    };
+  }
 
   function cloudPub(topic, obj) {
     return fetch(`https://ntfy.sh/${topic}`, {
@@ -503,133 +1197,117 @@
   }
 
   function completeCloudLogin() {
-    localStorage.setItem(storePrefix + "uid", state.uid);
-    localStorage.setItem(storePrefix + "token", state.authToken);
-    localStorage.setItem(storePrefix + "alias", state.alias);
-    localStorage.setItem(storePrefix + "tags", JSON.stringify(state.tags));
+    saveLocalProfile();
     if (!state.roomCode) showView(dom.vLobby);
     renderLobby();
 
     if (state.cloudLobbyEs) state.cloudLobbyEs.close();
-    const es = new EventSource(`https://ntfy.sh/${CLOUD_LOBBY_TOPIC}/sse?since=20s`);
+    const es = new EventSource(`https://ntfy.sh/${CLOUD_LOBBY_TOPIC}/sse?since=25s`);
     state.cloudLobbyEs = es;
 
     es.onmessage = (ev) => {
       try {
         const outer = JSON.parse(ev.data);
-        if (!outer.message) return;
+        if (outer.event !== "message" || !outer.message) return;
         const msg = JSON.parse(outer.message);
-        handleCloudLobbyPacket(msg);
+        if (!msg || msg._from === state.uid) return;
+        handleCloudLobbyMsg(msg);
       } catch (_) {}
     };
 
     const announce = () => {
-      if (!state.alias) return;
       cloudPub(CLOUD_LOBBY_TOPIC, {
         t: "presence",
-        alias: state.alias,
-        tags: state.tags,
+        ...myProfilePacket(),
         presence: state.roomCode ? "in_room" : state.matching ? "matching" : "idle"
       });
     };
     announce();
     clearInterval(state.cloudHeartbeat);
     state.cloudHeartbeat = setInterval(() => {
+      const now = Date.now();
+      for (const [id, p] of state.cloudPeersMap.entries()) {
+        if (now - p.seenAt > 42000) state.cloudPeersMap.delete(id);
+      }
+      refreshCloudLobbySnapshot();
       announce();
-      pruneCloudPeers();
-    }, 8000);
-    window.addEventListener("beforeunload", () => {
-      navigator.sendBeacon?.(`https://ntfy.sh/${CLOUD_LOBBY_TOPIC}`, JSON.stringify({ t: "bye", _from: state.uid }));
-    });
+    }, 14000);
 
     if (state.pendingRoomUrl) {
-      const c = state.pendingRoomUrl;
+      const code = state.pendingRoomUrl;
       state.pendingRoomUrl = "";
-      joinCloudRoom(c, "A");
+      joinCloudRoom(code, "B");
     }
   }
 
-  function pruneCloudPeers() {
-    const now = Date.now();
-    for (const [uid, p] of state.cloudPeersMap.entries()) {
-      if (now - p.ts > 24000) state.cloudPeersMap.delete(uid);
-    }
-    syncCloudPeersToState();
-  }
-
-  function syncCloudPeersToState() {
-    const list = [];
-    for (const [uid, p] of state.cloudPeersMap.entries()) {
-      if (uid === state.uid) continue;
-      const cleanPeerTags = (p.tags || []).filter((t) => !LEGACY_STATUS_WORDS.has(t));
-      const res = calcWeightedMatch(state.tags, cleanPeerTags);
-      list.push({
-        uid,
-        alias: p.alias,
-        tags: cleanPeerTags,
-        presence: p.presence || "idle",
-        resonanceScore: res.score,
-        sharedTags: res.sharedTags
-      });
-    }
-    list.sort((a, b) => (b.resonanceScore || 0) - (a.resonanceScore || 0));
-    state.peers = list;
-    state.onlineTotal = 1 + list.length;
-    renderLobby();
-  }
-
-  function handleCloudLobbyPacket(msg) {
-    if (!msg || !msg._from || msg._from === state.uid) return;
-    if (msg.t === "bye") {
-      state.cloudPeersMap.delete(msg._from);
-      syncCloudPeersToState();
-      return;
-    }
+  function handleCloudLobbyMsg(msg) {
     if (msg.t === "presence") {
-      const isNew = !state.cloudPeersMap.has(msg._from);
+      const prev = state.cloudPeersMap.get(msg._from);
       state.cloudPeersMap.set(msg._from, {
         uid: msg._from,
-        alias: msg.alias,
-        tags: msg.tags || [],
+        alias: msg.alias || "朋友",
+        gender: msg.gender || "",
+        province: msg.province || "",
+        city: msg.city || "",
+        avatar: msg.avatar || "av_astro",
+        tags: Array.isArray(msg.tags) ? msg.tags : [],
         presence: msg.presence || "idle",
-        ts: Date.now()
+        seenAt: Date.now()
       });
-      syncCloudPeersToState();
-
-      if (isNew && !msg.reply) {
+      refreshCloudLobbySnapshot();
+      if (!prev) {
         cloudPub(CLOUD_LOBBY_TOPIC, {
-          t: "presence",
-          reply: true,
-          alias: state.alias,
-          tags: state.tags,
+          t: "presence_ack", to: msg._from,
+          ...myProfilePacket(),
           presence: state.roomCode ? "in_room" : state.matching ? "matching" : "idle"
         });
       }
-
-      // Weighted match auto-pair when both humans click Match
-      if (state.matching && msg.presence === "matching" && state.uid < msg._from) {
+      if (state.matching && msg.presence === "matching" && !state.roomCode && state.uid < msg._from) {
+        const code = "R" + Math.floor(1000 + Math.random() * 9000);
         state.matching = false;
-        dom.matchLabel.textContent = "按兴趣匹配";
-        const rCode = String(Math.floor(1000 + Math.random() * 9000));
-        cloudPub(CLOUD_LOBBY_TOPIC, { t: "match_pair", target: msg._from, roomCode: rCode, fromAlias: state.alias, fromTags: state.tags });
-        joinCloudRoom(rCode, "A", msg.alias, msg.tags || []);
+        dom.matchLabel.textContent = "按引力匹配";
+        cloudPub(CLOUD_LOBBY_TOPIC, { t: "match_pair", to: msg._from, roomCode: code, peerAlias: state.alias, peerAvatar: state.avatar, peerTags: state.tags });
+        joinCloudRoom(code, "A", msg.alias, msg.tags, msg.avatar);
       }
       return;
     }
 
-    if (msg.t === "match_pair" && msg.target === state.uid && state.matching) {
-      state.matching = false;
-      dom.matchLabel.textContent = "按兴趣匹配";
-      joinCloudRoom(msg.roomCode, "B", msg.fromAlias, msg.fromTags || []);
+    if (msg.t === "presence_ack" && msg.to === state.uid) {
+      state.cloudPeersMap.set(msg._from, {
+        uid: msg._from,
+        alias: msg.alias || "朋友",
+        gender: msg.gender || "",
+        province: msg.province || "",
+        city: msg.city || "",
+        avatar: msg.avatar || "av_astro",
+        tags: Array.isArray(msg.tags) ? msg.tags : [],
+        presence: msg.presence || "idle",
+        seenAt: Date.now()
+      });
+      refreshCloudLobbySnapshot();
       return;
     }
 
-    if (msg.t === "ring" && msg.target === state.uid && !state.roomCode) {
+    if (msg.t === "match_pair" && msg.to === state.uid && !state.roomCode) {
+      state.matching = false;
+      dom.matchLabel.textContent = "按引力匹配";
+      joinCloudRoom(msg.roomCode, "B", msg.peerAlias, msg.peerTags, msg.peerAvatar);
+      return;
+    }
+
+    if (msg.t === "ring" && msg.to === state.uid && !state.roomCode) {
       state.activeCallId = msg.callId;
-      state.activeCallPeer = { uid: msg._from, alias: msg.fromAlias, tags: msg.fromTags || [], roomCode: msg.roomCode };
+      state.activeCallPeer = { uid: msg._from, alias: msg.fromAlias, avatar: msg.fromAvatar, roomCode: msg.roomCode, tags: msg.fromTags || [] };
+      const res = Engine.computeSocialDistance(state, { province: msg.fromProvince, city: msg.fromCity, tags: msg.fromTags || [] });
       sound.startRing();
-      const res = calcWeightedMatch(state.tags, msg.fromTags || []);
-      showIncomingCallModal(msg.fromAlias, res.sharedTags.length ? res.sharedTags : (msg.fromTags || []), res.score);
+      showIncomingCallModal({
+        alias: msg.fromAlias,
+        avatar: msg.fromAvatar,
+        city: msg.fromCity ? `${msg.fromProvince || ""}·${msg.fromCity}` : "",
+        sharedTags: res.sharedTags,
+        score: res.score,
+        distance: res.distance
+      });
       return;
     }
 
@@ -643,99 +1321,120 @@
     if (msg.t === "ring_resp" && msg.callId === state.activeCallId) {
       sound.stopRing();
       dom.callModal.classList.add("hidden");
-      if (msg.accept) {
-        joinCloudRoom(msg.roomCode, "A", msg.fromAlias, msg.fromTags || []);
-      } else {
-        toast("对方稍后回复");
-      }
       state.activeCallId = null;
+      if (msg.accept) joinCloudRoom(msg.roomCode, "A", msg.fromAlias, msg.fromTags, msg.fromAvatar);
+      else toast("对方暂时不方便接听");
     }
   }
 
-  function joinCloudRoom(code, seat = "A", initialPeerAlias = "", initialPeerTags = []) {
-    if (state.cloudRoomEs) state.cloudRoomEs.close();
-    state.roomCode = code;
-    state.seat = seat;
-    state.peerAlias = initialPeerAlias;
-    state.peerTags = initialPeerTags;
-    state.peerOnline = Boolean(initialPeerAlias);
-    state.cloudKeepPeer = false;
-    stopCloudAiMode();
-    enterRoomUi();
+  function refreshCloudLobbySnapshot() {
+    const arr = Array.from(state.cloudPeersMap.values()).map((p) => {
+      const res = Engine.computeSocialDistance(state, p);
+      return {
+        ...p,
+        distance: res.distance,
+        distanceLabel: res.distanceLabel,
+        geoKm: res.geoKm,
+        resonanceScore: res.score,
+        sharedTags: res.sharedTags
+      };
+    }).sort((a, b) => a.distance - b.distance);
+    state.onlineTotal = 1 + arr.length;
+    state.peers = arr;
+    renderLobby();
+  }
 
-    const es = new EventSource(`https://ntfy.sh/${CLOUD_ROOM_PREFIX}${code}/sse?since=8s`);
+  function joinCloudRoom(code, seat, knownPeerAlias = "", knownPeerTags = [], knownPeerAvatar = "av_astro") {
+    if (state.cloudRoomEs) state.cloudRoomEs.close();
+    stopCloudAiMode();
+    state.roomCode = code;
+    state.seat = seat || "A";
+    state.peerOnline = Boolean(knownPeerAlias);
+    state.peerAlias = knownPeerAlias || "";
+    state.peerAvatar = knownPeerAvatar || "av_astro";
+    state.peerTags = knownPeerTags || [];
+    state.cloudKeepPeer = false;
+
+    enterRoomUi();
+    sound.chime();
+
+    const topic = `${CLOUD_ROOM_PREFIX}${code}`;
+    const es = new EventSource(`https://ntfy.sh/${topic}/sse?since=10s`);
     state.cloudRoomEs = es;
+
     es.onopen = () => {
-      cloudPub(`${CLOUD_ROOM_PREFIX}${code}`, { t: "join", alias: state.alias, tags: state.tags, seatPref: state.seat });
+      cloudPub(topic, { t: "join", alias: state.alias, avatar: state.avatar.length > 8000 ? "av_cat" : state.avatar, tags: state.tags, seatPref: state.seat });
     };
+
     es.onmessage = (ev) => {
       try {
         const outer = JSON.parse(ev.data);
-        if (!outer.message) return;
+        if (outer.event !== "message" || !outer.message) return;
         const m = JSON.parse(outer.message);
         if (!m || m._from === state.uid) return;
 
         if (m.t === "join") {
+          if (state.seat === m.seatPref) state.seat = state.uid < m._from ? "A" : "B";
           const first = !state.peerOnline;
           state.peerOnline = true;
-          state.peerAlias = m.alias;
+          state.peerAlias = m.alias || "朋友";
+          state.peerAvatar = m.avatar || "av_astro";
           state.peerTags = m.tags || [];
-          // Deterministic seat negotiation so two PIN-room joiners never share the same seat ("A" vs "B")!
-          if (state.seat === m.seatPref) {
-            state.seat = state.uid < m._from ? "A" : "B";
-          }
           updatePeerHeader();
           if (first) {
             sound.chime();
-            setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
-            cloudPub(`${CLOUD_ROOM_PREFIX}${code}`, { t: "join", alias: state.alias, tags: state.tags, seatPref: state.seat });
+            setPeerPlaceholder(`${state.peerAlias} 已进来，直接打字`);
+            cloudPub(topic, { t: "join_ack", alias: state.alias, avatar: state.avatar.length > 8000 ? "av_cat" : state.avatar, tags: state.tags, peerSeat: state.seat });
           }
-        } else if (m.t === "leave") {
-          state.peerOnline = false;
-          stopCloudAiMode();
+        } else if (m.t === "join_ack") {
+          if (m.peerSeat) state.seat = m.peerSeat === "A" ? "B" : "A";
+          state.peerOnline = true;
+          state.peerAlias = m.alias || "朋友";
+          state.peerAvatar = m.avatar || "av_astro";
+          state.peerTags = m.tags || [];
           updatePeerHeader();
-          setPeerPlaceholder(`${m.alias || "对方"} 已退出房间`);
-          toast(`${m.alias || "对方"} 已退出房间`);
+          setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
         } else if (m.t === "key") {
           renderPeerLiveFrame(m);
         } else if (m.t === "flip") {
           onPeerFlipped(m.text);
-          if (typeof m.nextAiTurn === "number" && state.aiMutualActive) {
-            if (m.nextAiTurn >= 4) {
-              stopCloudAiMode("AI 机器人已完成破冰，请真人继续畅聊");
-            } else {
-              setTimeout(() => startCloudAiBotTurn(m.nextAiTurn, state.aiSessionId), 650);
-            }
+          if (typeof m.nextAiTurn === "number" && state.aiMutualActive && m.sessionId === state.aiSessionId) {
+            if (m.nextAiTurn >= 4) stopCloudAiMode("AI 机器人已完成 4 轮暖场，麦克风交还真人");
+            else startCloudAiBotTurn(m.nextAiTurn, m.sessionId);
           }
         } else if (m.t === "topic") {
           sound.chime();
           dom.topicPill.textContent = m.q;
           dom.topicPill.classList.remove("hidden");
+        } else if (m.t === "ai_invite") {
+          sound.chime();
+          dom.aiInviteTitle.textContent = `${m.fromAlias || state.peerAlias || "对方"} 申请开启 AI 机器人托管`;
+          dom.aiInviteModal.classList.remove("hidden");
+        } else if (m.t === "ai_accept") {
+          sound.chime();
+          state.aiSessionId = m.sessionId;
+          setAiUiActive(true);
+          toast("对方已接受！双方 AI 机器人开始自动敲字对聊");
+          startCloudAiBotTurn(0, m.sessionId);
+        } else if (m.t === "ai_stop") {
+          stopCloudAiMode(m.reason || "已退出 AI 托管，恢复真人打字");
+        } else if (m.t === "react") {
+          fx.play(m.kind, m.mode);
         } else if (m.t === "nudge") {
           sound.chime();
           dom.shell.classList.remove("shake");
           void dom.shell.offsetWidth;
           dom.shell.classList.add("shake");
-        } else if (m.t === "react") {
-          fx.burst(m.kind);
-          sound.tick(620);
-        } else if (m.t === "ai_invite") {
-          sound.chime();
-          dom.aiInviteTitle.textContent = `${m.fromAlias || "对方"} 申请开启 AI 机器人托管`;
-          dom.aiInviteModal.classList.remove("hidden");
-        } else if (m.t === "ai_accept") {
-          sound.chime();
-          state.aiSessionId = m.sessionId || Date.now();
-          state.aiMyConsent = true;
-          setAiUiActive(true);
-          toast("对方已接受！AI 机器人开始托管对聊");
-          startCloudAiBotTurn(0, state.aiSessionId);
-        } else if (m.t === "ai_stop") {
-          stopCloudAiMode(m.reason || "已停止 AI 机器人托管");
         } else if (m.t === "keep") {
           state.cloudKeepPeer = true;
           if (dom.btnKeep.classList.contains("active")) finalizeCloudBond();
-          else toast(`${m.alias} 点亮了收藏`);
+          else toast(`${state.peerAlias} 点亮了收藏`);
+        } else if (m.t === "leave") {
+          stopCloudAiMode();
+          state.peerOnline = false;
+          updatePeerHeader();
+          setPeerPlaceholder(`${state.peerAlias || "对方"} 已退出房间`);
+          toast(`${state.peerAlias || "对方"} 已退出房间`);
         }
       } catch (_) {}
     };
@@ -743,21 +1442,27 @@
 
   function finalizeCloudBond() {
     sound.chime();
-    fx.burst("heart");
-    const exists = state.bonds.some((b) => b.channelPin === state.roomCode);
-    if (!exists) {
-      state.bonds.unshift({ channelPin: state.roomCode, peerAlias: state.peerAlias || "好友", peerOnline: true });
-      localStorage.setItem(storePrefix + "bonds", JSON.stringify(state.bonds.slice(0, 20)));
+    fx.play("firework", "fullscreen");
+    const saved = JSON.parse(localStorage.getItem(storePrefix + "bonds") || "[]");
+    if (!saved.some((b) => b.channelPin === state.roomCode)) {
+      saved.unshift({ channelPin: state.roomCode, peerAlias: state.peerAlias || "常聊好友", peerAvatar: state.peerAvatar, peerOnline: true });
+      localStorage.setItem(storePrefix + "bonds", JSON.stringify(saved.slice(0, 20)));
     }
+    state.bonds = saved;
     toast(`已互存常聊 #${state.roomCode}`);
   }
 
   // =========================================================================
-  // LOCAL / LAN NATIVE WEBSOCKET MODE (`server.js`)
+  // LOCAL / LAN WEBSOCKET ENGINE
   // =========================================================================
-  function connectLocalWs() {
-    fetch("./api/info", { cache: "no-store" })
+  function bootTransport() {
+    try { state.bonds = JSON.parse(localStorage.getItem(storePrefix + "bonds") || "[]"); } catch (_) {}
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1400);
+    fetch("./api/info", { signal: ctrl.signal, cache: "no-store" })
       .then((r) => {
+        clearTimeout(timer);
         if (!r.ok) throw new Error("static");
         return r.json();
       })
@@ -770,6 +1475,7 @@
         openWsSocket();
       })
       .catch(() => {
+        clearTimeout(timer);
         startCloudMode();
       });
   }
@@ -786,11 +1492,9 @@
         showView(dom.vOnboard);
       }
     };
-
     ws.onmessage = (ev) => {
       try { handleWsMessage(JSON.parse(ev.data)); } catch (_) {}
     };
-
     ws.onclose = () => {
       setTimeout(() => { if (state.mode === "ws") openWsSocket(); }, 1800);
     };
@@ -813,12 +1517,12 @@
         state.uid = u.uid;
         state.authToken = u.authToken;
         state.alias = u.alias;
-        const cleaned = (u.tags || []).filter((t) => !LEGACY_STATUS_WORDS.has(t));
-        if (cleaned.length) state.tags = cleaned;
-        localStorage.setItem(storePrefix + "uid", u.uid);
-        localStorage.setItem(storePrefix + "token", u.authToken);
-        localStorage.setItem(storePrefix + "alias", u.alias);
-        localStorage.setItem(storePrefix + "tags", JSON.stringify(state.tags));
+        if (u.gender) state.gender = u.gender;
+        if (u.province) state.province = u.province;
+        if (u.city) state.city = u.city;
+        if (u.avatar) state.avatar = u.avatar;
+        if (Array.isArray(u.tags) && u.tags.length) state.tags = u.tags;
+        saveLocalProfile();
         if (!state.roomCode) showView(dom.vLobby);
         renderLobby();
         if (state.pendingRoomUrl) {
@@ -838,7 +1542,9 @@
 
       case "outgoing_call":
         state.activeCallId = msg.callId;
-        dom.callTitle.textContent = `正在呼叫 ${msg.targetAlias}`;
+        dom.callAvatar.src = Engine.resolveAvatarUrl(state.avatar);
+        dom.callTitle.textContent = `正在噗噗呼叫 ${msg.targetAlias}`;
+        dom.callSub.textContent = "等待对方接通实时气泡...";
         dom.callTags.innerHTML = "";
         dom.callInBtns.classList.add("hidden");
         dom.callOutBtns.classList.remove("hidden");
@@ -848,7 +1554,14 @@
       case "incoming_call":
         state.activeCallId = msg.callId;
         sound.startRing();
-        showIncomingCallModal(msg.fromAlias, msg.sharedTags || [], msg.resonanceScore);
+        showIncomingCallModal({
+          alias: msg.fromAlias,
+          avatar: msg.fromAvatar,
+          city: msg.fromCity,
+          sharedTags: msg.sharedTags || [],
+          score: msg.resonanceScore,
+          distance: msg.distance
+        });
         break;
 
       case "call_cancelled":
@@ -861,12 +1574,12 @@
 
       case "matching_radar":
         state.matching = true;
-        dom.matchLabel.textContent = "匹配等待中 · 点击取消";
+        dom.matchLabel.textContent = "引力雷达搜索中 · 点击取消";
         break;
 
       case "match_cancelled":
         state.matching = false;
-        dom.matchLabel.textContent = "按兴趣匹配";
+        dom.matchLabel.textContent = "按引力匹配";
         break;
 
       case "room_joined": {
@@ -874,7 +1587,7 @@
         dom.callModal.classList.add("hidden");
         dom.aiInviteModal.classList.add("hidden");
         state.matching = false;
-        dom.matchLabel.textContent = "按兴趣匹配";
+        dom.matchLabel.textContent = "按引力匹配";
 
         state.roomCode = msg.roomCode;
         state.seat = msg.seat;
@@ -882,6 +1595,7 @@
         const peer = msg.roster && msg.roster[pSeat];
         state.peerOnline = Boolean(peer && peer.online);
         state.peerAlias = peer?.alias || "";
+        state.peerAvatar = peer?.avatar || "av_astro";
         state.peerTags = peer?.tags || [];
         state.aiMyConsent = false;
         setAiUiActive(false);
@@ -899,6 +1613,7 @@
         const peer = msg.roster && msg.roster[pSeat];
         state.peerOnline = Boolean(peer && peer.online);
         state.peerAlias = peer?.alias || "";
+        if (peer?.avatar) state.peerAvatar = peer.avatar;
         state.peerTags = peer?.tags || [];
         updatePeerHeader();
         if (state.peerOnline && msg.event === "joined") {
@@ -954,8 +1669,7 @@
         break;
 
       case "reaction_wave":
-        fx.burst(msg.kind);
-        sound.tick(620);
+        fx.play(msg.kind, msg.mode);
         break;
 
       case "pulse_knock":
@@ -968,7 +1682,7 @@
       case "keep_status":
         if (msg.unlocked) {
           sound.chime();
-          fx.burst("heart");
+          fx.play("firework", "fullscreen");
           dom.btnKeep.classList.add("active");
           toast(`已互存常聊 #${msg.permanentPin}`);
         } else if (msg.fromSeat === state.seat) {
@@ -986,11 +1700,14 @@
   }
 
   // =========================================================================
-  // UI RENDERING
+  // UI RENDERING (Lobby Network + List + Room)
   // =========================================================================
-  function showIncomingCallModal(fromAlias, tags, score) {
-    dom.callTitle.textContent = score ? `${fromAlias} 拍了拍你 · 契合 ${score}%` : `${fromAlias} 拍了拍你`;
-    dom.callTags.innerHTML = (tags || []).slice(0, 3).map((t) => `<span class="mini-cap match">${esc(t)}</span>`).join("");
+  function showIncomingCallModal({ alias, avatar, city, sharedTags, score, distance }) {
+    dom.callAvatar.src = Engine.resolveAvatarUrl(avatar || "av_astro");
+    dom.callTitle.textContent = `${alias} 噗噗了你`;
+    const meta = [city, score ? `契合 ${score}%` : "", distance ? `距离 ${distance} AU` : ""].filter(Boolean).join(" · ");
+    dom.callSub.textContent = meta;
+    dom.callTags.innerHTML = (sharedTags || []).slice(0, 4).map((t) => `<span class="mini-cap match">#${esc(t)}</span>`).join("");
     dom.callOutBtns.classList.add("hidden");
     dom.callInBtns.classList.remove("hidden");
     dom.callModal.classList.remove("hidden");
@@ -998,54 +1715,71 @@
 
   function renderLobby() {
     dom.onlineLabel.textContent = `${state.onlineTotal} 在线`;
+    dom.lobbyMyAvatar.src = Engine.resolveAvatarUrl(state.avatar);
     dom.myNamePill.textContent = state.alias || "我";
+    dom.myLocBadge.textContent = state.city ? `${state.province} · ${state.city}` : "";
 
-    const myWeights = getCapsuleWeights(state.tags);
+    const myWeights = Engine.getCapsuleWeights(state.tags);
     const myWeightMap = new Map(state.tags.map((t, i) => [t, myWeights[i]]));
 
-    // Filter Capsule Bar (All + user's weighted tags + popular hobbies)
-    const filterTags = [...new Set([...state.tags, ...ALL_PRESET_TAGS.slice(0, 8)])];
     dom.filterPills.innerHTML = [
       `<button type="button" class="pill pill-sm ${!state.filterTag ? "selected" : ""}" data-filter="">全部</button>`,
-      ...filterTags.map((t) => {
-        const w = myWeightMap.has(t) ? ` ${myWeightMap.get(t)}%` : "";
-        return `<button type="button" class="pill pill-sm ${state.filterTag === t ? "selected" : ""}" data-filter="${esc(t)}">${esc(t)}${w}</button>`;
-      })
+      ...state.tags.map((t) => `
+        <button type="button" class="pill pill-sm ${state.filterTag === t ? "selected" : ""}" data-filter="${esc(t)}">
+          <span>${esc(t)}</span>
+          <span class="pill-pct">${myWeightMap.get(t)}%</span>
+        </button>
+      `)
     ].join("");
 
-    const visiblePeers = state.filterTag
-      ? state.peers.filter((p) => (p.tags || []).includes(state.filterTag))
-      : state.peers;
+    // Enrich peers with local distance fallback if needed
+    const enrichedPeers = state.peers.map((p) => {
+      if (typeof p.distance === "number") return p;
+      const res = Engine.computeSocialDistance(state, p);
+      return { ...p, distance: res.distance, distanceLabel: res.distanceLabel, geoKm: res.geoKm, resonanceScore: res.score, sharedTags: res.sharedTags };
+    });
 
+    const visiblePeers = state.filterTag
+      ? enrichedPeers.filter((p) => (p.tags || []).includes(state.filterTag))
+      : enrichedPeers;
+
+    // 1. Update Dynamic Force-Directed Network Graph
+    forceGraph.syncPeers(state, visiblePeers);
+
+    // 2. Update Clean Card List
     if (visiblePeers.length === 0) {
       dom.peopleList.innerHTML = `
         <div class="solo-card">
-          <h2>还没有其他人在大厅</h2>
-          <p>把链接发给同事，选好兴趣胶囊自动算契合度</p>
-          <button type="button" class="btn-ghost" id="btn-copy-lobby-link">复制链接发给同事</button>
+          <h2>还没有其他人在当前筛选</h2>
+          <p>把链接发给朋友，选好胶囊即可在引力星图看到彼此距离</p>
+          <button type="button" class="btn-ghost" id="btn-copy-lobby-link">复制链接发给朋友</button>
         </div>
       `;
     } else {
       dom.peopleList.innerHTML = visiblePeers.map((p) => {
         const busy = p.presence === "in_room";
-        const peerWeights = getCapsuleWeights(p.tags || []);
-        const res = p.resonanceScore ? { score: p.resonanceScore } : calcWeightedMatch(state.tags, p.tags || []);
-        const caps = (p.tags || []).slice(0, 4).map((t, idx) => {
+        const peerWeights = Engine.getCapsuleWeights(p.tags || []);
+        const locStr = [p.gender && p.gender !== "保密" ? p.gender : "", p.city ? `${p.province || ""}·${p.city}` : "", typeof p.geoKm === "number" ? (p.geoKm <= 35 ? "同城" : `${p.geoKm}km`) : ""].filter(Boolean).join(" · ");
+        const caps = (p.tags || []).slice(0, 5).map((t, idx) => {
           const hit = state.tags.includes(t);
           return `<span class="mini-cap ${hit ? "match" : ""}">${esc(t)} ${peerWeights[idx] || ""}%</span>`;
         }).join("");
         return `
           <div class="person-row">
-            <div class="person-info">
-              <div class="person-head">
-                <span class="dot ${busy ? "off" : ""}"></span>
-                <span class="person-name">${esc(p.alias)}</span>
-                <span class="match-score-pill">契合 ${res.score}%</span>
+            <div class="person-left">
+              <img class="avatar-sm" src="${Engine.resolveAvatarUrl(p.avatar)}" alt="" />
+              <div class="person-info">
+                <div class="person-head" style="flex-wrap:wrap;">
+                  <span class="dot ${busy ? "off" : ""}"></span>
+                  <span class="person-name">${esc(p.alias)}</span>
+                  <span class="match-score-pill">契合 ${p.resonanceScore}% · ${p.distance}AU</span>
+                </div>
+                ${locStr ? `<div class="person-loc">${esc(locStr)}</div>` : ""}
+                <div class="person-pills">${caps}</div>
               </div>
-              <div class="person-pills">${caps}</div>
             </div>
             <button type="button" class="btn-boop ${busy ? "busy" : ""}" data-call-uid="${esc(p.uid)}" ${busy ? "disabled" : ""}>
-              ${busy ? "在聊" : "拍一拍"}
+              ${busy ? "在聊" : "噗噗"}
             </button>
           </div>
         `;
@@ -1078,15 +1812,13 @@
     dom.textarea.value = "";
     dom.selfHint.textContent = "0 / 160";
     updatePeerHeader();
-    if (state.peerOnline) {
-      setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
-    } else {
-      setPeerPlaceholder(`点上方 #${state.roomCode} 复制链接邀朋友进来`);
-    }
+    if (state.peerOnline) setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
+    else setPeerPlaceholder(`点上方 #${state.roomCode} 复制链接邀朋友进来`);
     setTimeout(() => dom.textarea.focus(), 80);
   }
 
   function updatePeerHeader() {
+    dom.peerAvatarHead.src = Engine.resolveAvatarUrl(state.peerAvatar);
     dom.peerDot.classList.toggle("off", !state.peerOnline);
     dom.peerName.textContent = state.peerOnline ? state.peerAlias : "等待加入";
     dom.roomBadge.textContent = `#${state.roomCode}`;
@@ -1139,7 +1871,7 @@
   }
 
   // =========================================================================
-  // INTERACTIONS
+  // INTERACTIONS (Profile Submit, Boop Ringing, Reactions, AI Handover, Exit)
   // =========================================================================
   dom.obForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1147,8 +1879,22 @@
     if (!alias) return;
     sound.ensure();
     state.alias = alias;
+    state.province = dom.obProv.value;
+    state.city = dom.obCity.value;
+    saveLocalProfile();
+
     if (state.mode === "ws") {
-      wsSend({ type: "register_profile", uid: state.uid || undefined, authToken: state.authToken || undefined, alias, tags: state.tags });
+      wsSend({
+        type: "register_profile",
+        uid: state.uid || undefined,
+        authToken: state.authToken || undefined,
+        alias: state.alias,
+        gender: state.gender,
+        province: state.province,
+        city: state.city,
+        avatar: state.avatar,
+        tags: state.tags
+      });
     } else {
       completeCloudLogin();
     }
@@ -1157,16 +1903,20 @@
   dom.filterPills.addEventListener("click", (e) => {
     const b = e.target.closest("[data-filter]");
     if (!b) return;
+    sound.tick(500);
     state.filterTag = b.dataset.filter;
     renderLobby();
   });
 
-  dom.peopleList.addEventListener("click", (e) => {
-    if (e.target.closest("#btn-copy-lobby-link")) {
+  // Delegated Boop Call Handler (works from BOTH Force Graph selected card AND List rows!)
+  dom.vLobby.addEventListener("click", (e) => {
+    const copyBtn = e.target.closest("#btn-copy-lobby-link");
+    if (copyBtn) {
       navigator.clipboard?.writeText(state.shareUrl).catch(() => {});
-      toast("链接已复制，发给朋友即可");
+      toast("已复制链接，快发给朋友进来测引力距离");
       return;
     }
+
     const callBtn = e.target.closest("[data-call-uid]");
     if (callBtn && !callBtn.disabled) {
       sound.ensure();
@@ -1174,27 +1924,33 @@
       if (state.mode === "ws") {
         wsSend({ type: "call_user", targetUid });
       } else {
-        const peer = state.peers.find((p) => p.uid === targetUid);
+        const peer = state.cloudPeersMap.get(targetUid);
+        if (!peer) return;
         const callId = "c_" + Math.random().toString(36).slice(2, 9);
-        const roomCode = String(Math.floor(1000 + Math.random() * 9000));
+        const roomCode = "R" + Math.floor(1000 + Math.random() * 9000);
         state.activeCallId = callId;
-        state.activeCallPeer = { uid: targetUid, alias: peer?.alias || "", tags: peer?.tags || [], roomCode };
-        cloudPub(CLOUD_LOBBY_TOPIC, { t: "ring", target: targetUid, callId, roomCode, fromAlias: state.alias, fromTags: state.tags });
-        dom.callTitle.textContent = `正在呼叫 ${peer?.alias || ""}`;
+        dom.callAvatar.src = Engine.resolveAvatarUrl(peer.avatar);
+        dom.callTitle.textContent = `正在噗噗呼叫 ${peer.alias}`;
+        dom.callSub.textContent = "等待对方接通...";
         dom.callTags.innerHTML = "";
         dom.callInBtns.classList.add("hidden");
         dom.callOutBtns.classList.remove("hidden");
         dom.callModal.classList.remove("hidden");
+        cloudPub(CLOUD_LOBBY_TOPIC, {
+          t: "ring", to: targetUid, callId, roomCode,
+          fromAlias: state.alias, fromAvatar: state.avatar.length > 8000 ? "av_cat" : state.avatar,
+          fromProvince: state.province, fromCity: state.city, fromTags: state.tags
+        });
       }
+      return;
     }
-  });
 
-  dom.savedList.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-rejoin-pin]");
-    if (!btn) return;
-    sound.ensure();
-    if (state.mode === "ws") wsSend({ type: "join_room", code: btn.dataset.rejoinPin });
-    else joinCloudRoom(btn.dataset.rejoinPin, "A");
+    const pinBtn = e.target.closest("[data-rejoin-pin]");
+    if (pinBtn) {
+      const pin = pinBtn.dataset.rejoinPin;
+      if (state.mode === "ws") wsSend({ type: "join_room", code: pin });
+      else joinCloudRoom(pin, "A");
+    }
   });
 
   dom.btnAccept.addEventListener("click", () => {
@@ -1203,8 +1959,11 @@
     if (state.mode === "ws") {
       if (state.activeCallId) wsSend({ type: "respond_call", callId: state.activeCallId, accept: true });
     } else if (state.activeCallPeer) {
-      cloudPub(CLOUD_LOBBY_TOPIC, { t: "ring_resp", callId: state.activeCallId, accept: true, roomCode: state.activeCallPeer.roomCode, fromAlias: state.alias, fromTags: state.tags });
-      joinCloudRoom(state.activeCallPeer.roomCode, "B", state.activeCallPeer.alias, state.activeCallPeer.tags);
+      cloudPub(CLOUD_LOBBY_TOPIC, {
+        t: "ring_resp", callId: state.activeCallId, accept: true, roomCode: state.activeCallPeer.roomCode,
+        fromAlias: state.alias, fromAvatar: state.avatar.length > 8000 ? "av_cat" : state.avatar, fromTags: state.tags
+      });
+      joinCloudRoom(state.activeCallPeer.roomCode, "B", state.activeCallPeer.alias, state.activeCallPeer.tags, state.activeCallPeer.avatar);
     }
     state.activeCallId = null;
   });
@@ -1236,15 +1995,20 @@
       wsSend({ type: state.matching ? "cancel_match" : "match_stranger", focusTag: state.filterTag || null });
     } else {
       state.matching = !state.matching;
-      dom.matchLabel.textContent = state.matching ? "匹配等待中 · 点击取消" : "按兴趣匹配";
-      cloudPub(CLOUD_LOBBY_TOPIC, { t: "presence", alias: state.alias, tags: state.tags, presence: state.matching ? "matching" : "idle" });
+      dom.matchLabel.textContent = state.matching ? "引力雷达搜索中 · 点击取消" : "按引力匹配";
+      cloudPub(CLOUD_LOBBY_TOPIC, { t: "presence", ...myProfilePacket(), presence: state.matching ? "matching" : "idle" });
     }
   });
 
-  // Edit My Weighted Capsules Sheet
+  // Edit My Profile Card Sheet
   dom.btnEditMe.addEventListener("click", () => {
     dom.editAlias.value = state.alias;
-    renderCapsulePicker(dom.editPills, state.tags);
+    renderAvatarStrip(dom.editAvatarStrip, dom.editAvatarPreview);
+    dom.editGenderGroup.querySelectorAll(".gender-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.editGender === state.gender);
+    });
+    initLocationSelects(dom.editProv, dom.editCity, state.province, state.city);
+    renderDimensionBuilder(editBuilderCfg);
     dom.meModal.classList.remove("hidden");
   });
   dom.meModal.addEventListener("click", (e) => { if (e.target === dom.meModal) dom.meModal.classList.add("hidden"); });
@@ -1252,13 +2016,20 @@
     const a = dom.editAlias.value.trim();
     if (!a) return;
     state.alias = a;
-    localStorage.setItem(storePrefix + "tags", JSON.stringify(state.tags));
+    state.province = dom.editProv.value;
+    state.city = dom.editCity.value;
+    saveLocalProfile();
     dom.meModal.classList.add("hidden");
     if (state.mode === "ws") {
-      wsSend({ type: "register_profile", uid: state.uid, authToken: state.authToken, alias: a, tags: state.tags });
+      wsSend({
+        type: "register_profile",
+        uid: state.uid, authToken: state.authToken,
+        alias: state.alias, gender: state.gender, province: state.province, city: state.city, avatar: state.avatar, tags: state.tags
+      });
     } else {
       completeCloudLogin();
     }
+    toast("引力名片已更新，距离星图已重算");
   });
 
   // Private Room Sheet
@@ -1289,7 +2060,7 @@
     toast(`已复制房间链接 #${state.roomCode}`);
   });
 
-  // Human Keystroke Streaming (Typing immediately takes back control from AI Bot!)
+  // Human Live Keystroke Streaming
   function pushLiveFrame(isBack = false) {
     if (state.mode === "cloud" && state.aiMutualActive) {
       stopCloudAiMode("你已亲自接管键盘");
@@ -1378,7 +2149,7 @@
     }
   });
 
-  // Mutual AI Bot Handover Request / Accept / Stop
+  // Mutual AI Bot Handover
   dom.btnAi.addEventListener("click", () => {
     sound.ensure();
     if (!state.peerOnline) {
@@ -1419,11 +2190,8 @@
 
   dom.btnAiDecline.addEventListener("click", () => {
     dom.aiInviteModal.classList.add("hidden");
-    if (state.mode === "ws") {
-      wsSend({ type: "respond_ai_copilot", accept: false });
-    } else {
-      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 选择亲自打字交流` });
-    }
+    if (state.mode === "ws") wsSend({ type: "respond_ai_copilot", accept: false });
+    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 选择亲自打字交流` });
   });
 
   dom.btnNudge.addEventListener("click", () => {
@@ -1432,13 +2200,18 @@
     else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "nudge" });
   });
 
-  document.querySelectorAll(".react-trigger").forEach((b) => {
-    b.addEventListener("click", () => {
-      const kind = b.dataset.kind;
-      fx.burst(kind);
-      if (state.mode === "ws") wsSend({ type: "reaction_wave", kind, xRatio: 0.5 });
-      else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "react", kind });
-    });
+  // Shared Reactions: Gentle Float vs Full-Screen Firework/Bomb!
+  dom.reactionTray.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-kind]");
+    if (!chip) return;
+    const kind = chip.dataset.kind;
+    const mode = chip.dataset.mode || "float";
+    if (state.mode === "ws") {
+      wsSend({ type: "reaction_wave", kind, mode, xRatio: 0.5 });
+    } else {
+      fx.play(kind, mode);
+      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "react", kind, mode });
+    }
   });
 
   dom.btnKeep.addEventListener("click", () => {
@@ -1451,15 +2224,15 @@
     }
   });
 
-  // Explicit Exit Room Action
+  // Explicit Exit Room Button
   dom.btnLeave.addEventListener("click", () => {
     stopCloudAiMode();
     if (state.mode === "ws") {
       wsSend({ type: "leave_room" });
     } else {
-      if (state.roomCode) cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "leave", alias: state.alias });
+      if (state.roomCode) cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "leave" });
       if (state.cloudRoomEs) { state.cloudRoomEs.close(); state.cloudRoomEs = null; }
-      cloudPub(CLOUD_LOBBY_TOPIC, { t: "presence", alias: state.alias, tags: state.tags, presence: "idle" });
+      cloudPub(CLOUD_LOBBY_TOPIC, { t: "presence", ...myProfilePacket(), presence: "idle" });
     }
     state.roomCode = "";
     state.peerOnline = false;
@@ -1468,8 +2241,5 @@
     toast("已退出房间");
   });
 
-  // Boot
-  if (state.alias && state.uid) showView(dom.vLobby);
-  else showView(dom.vOnboard);
-  connectLocalWs();
+  bootTransport();
 })();
