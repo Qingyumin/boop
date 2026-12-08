@@ -215,14 +215,19 @@
     if (p.cities[0]) CITY_COORDS.set(p.prov, [p.cities[0][1], p.cities[0][2]]);
   });
 
-  function getCoords(province, city) {
+  function getCoords(user = {}) {
+    if (typeof user.lat === "number" && typeof user.lng === "number" && Number.isFinite(user.lat) && Number.isFinite(user.lng) && (user.lat !== 0 || user.lng !== 0)) {
+      return [user.lat, user.lng];
+    }
+    const province = user.province;
+    const city = user.city;
     if (province && city && CITY_COORDS.has(`${province}:${city}`)) return CITY_COORDS.get(`${province}:${city}`);
     if (city && CITY_COORDS.has(city)) return CITY_COORDS.get(city);
     if (province && CITY_COORDS.has(province)) return CITY_COORDS.get(province);
     return null;
   }
 
-  function haversineKm(c1, c2) {
+  function haversineExactKm(c1, c2) {
     if (!c1 || !c2) return null;
     const toRad = (deg) => (deg * Math.PI) / 180;
     const R = 6371;
@@ -231,7 +236,15 @@
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function formatPhysicalDistance(km) {
+    if (km === null || km === undefined || !Number.isFinite(km)) return "";
+    if (km < 0.05) return "50m内";
+    if (km < 1.0) return `${Math.max(50, Math.round((km * 1000) / 10) * 10)}m`;
+    if (km < 10.0) return `${km.toFixed(1)}km`;
+    return `${Math.round(km)}km`;
   }
 
   /**
@@ -303,21 +316,24 @@
     const traitDist = Math.hypot(vecAx - vecBx, vecAy - vecBy);
     const personaAffinity = Math.max(0, Math.min(1, 1 - traitDist * 0.65));
 
-    // 3. Spherical Geo-Potential (Haversine km -> smooth exponential attraction)
-    const cA = getCoords(userA.province, userA.city);
-    const cB = getCoords(userB.province, userB.city);
-    const geoKm = haversineKm(cA, cB);
+    // 3. Spherical Geo-Potential (Real GPS/IP Haversine meters/km -> smooth exponential attraction)
+    const cA = getCoords(userA);
+    const cB = getCoords(userB);
+    const exactKm = haversineExactKm(cA, cB);
+    const geoKm = exactKm !== null ? Number(exactKm.toFixed(2)) : null;
+    const geoText = formatPhysicalDistance(exactKm);
     let geoAffinity = 0.45; // neutral baseline if location unspecified
-    if (geoKm !== null) {
-      if (geoKm <= 35) geoAffinity = 1.0; // Same city!
-      else geoAffinity = 0.25 + 0.75 * Math.exp(-geoKm / 950);
+    if (exactKm !== null) {
+      if (exactKm <= 1.5) geoAffinity = 1.0;        // Within 1.5km (neighbors / colleagues!)
+      else if (exactKm <= 25) geoAffinity = 0.94;   // Same city metro
+      else geoAffinity = 0.25 + 0.70 * Math.exp(-exactKm / 900);
     }
 
     // 4. Unified Gravitational Coupling G_AB in [0, 1]
-    const sInterest = Math.min(1, exactAffinity * 0.76 + domainOverlap * 0.34);
+    const sInterest = Math.min(1, exactAffinity * 0.74 + domainOverlap * 0.34);
     const coupling = Math.min(
       1,
-      sInterest * 0.64 + personaAffinity * 0.20 + geoAffinity * 0.16
+      sInterest * 0.62 + personaAffinity * 0.18 + geoAffinity * 0.20
     );
 
     // Map coupling to Metric Social Distance d_AB in [0.08, 1.00] AU
@@ -325,15 +341,16 @@
     const score = Math.max(30, Math.min(99, Math.round(28 + 71 * ((1 - distance) / 0.92))));
 
     let distanceLabel = `${distance.toFixed(2)} AU`;
-    if (distance <= 0.22) distanceLabel = `${distance.toFixed(2)} AU · 近轨同频`;
-    else if (distance <= 0.45) distanceLabel = `${distance.toFixed(2)} AU · 引力共振`;
-    else if (distance <= 0.70) distanceLabel = `${distance.toFixed(2)} AU · 漫游相遇`;
+    if (distance <= 0.22) distanceLabel = `${distance.toFixed(2)} AU · 近轨`;
+    else if (distance <= 0.45) distanceLabel = `${distance.toFixed(2)} AU · 共振`;
+    else if (distance <= 0.70) distanceLabel = `${distance.toFixed(2)} AU · 漫游`;
 
     return {
       distance,       // 0.08 (closest) -> 1.00 (farthest) — directly drives Force-Directed Graph springs!
       distanceLabel,
       score,          // 30% -> 99%
-      geoKm,          // e.g. 0 (同城), 120 km, 1180 km
+      geoKm,          // exact float km, e.g. 0.12 (120m), 4.8, 164
+      geoText,        // formatted e.g. "120m", "4.8km", "164km"
       sharedTags
     };
   }
@@ -344,6 +361,7 @@
     CAPSULE_CATEGORIES,
     CHINA_LOCATIONS,
     getCapsuleWeights,
+    formatPhysicalDistance,
     computeSocialDistance
   };
 });

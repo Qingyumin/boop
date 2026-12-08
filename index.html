@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#101015" />
-  <title>Boop · 实时引力与敲字社交</title>
+  <title>Boop · 实时引力社交</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
@@ -13,12 +13,11 @@
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
   <main class="app-shell" id="app-shell">
-    <!-- Floating Gentle Shared Reactions Layer -->
+    <!-- Interactive Pop-Zoom Stage Sticker Layer -->
     <div id="float-layer" class="float-layer" aria-hidden="true"></div>
 
-    <!-- Theme Switcher Popover (Accessible from any screen) -->
-    <div id="theme-pop" class="theme-pop hidden" role="dialog" aria-label="选择主题配色">
-      <div style="font-size:12px;color:var(--text-2);padding:2px 6px;">主题配色</div>
+    <!-- Theme Switcher Popover -->
+    <div id="theme-pop" class="theme-pop hidden" role="dialog" aria-label="主题配色">
       <button type="button" class="theme-option active" data-set-theme="obsidian">
         <span>极夜荧光</span>
         <span class="theme-swatch-pair"><span class="swatch-dot" style="background:#101015;"></span><span class="swatch-dot" style="background:#D4F872;"></span></span>
@@ -42,7 +41,7 @@
     </div>
 
     <!-- =================================================================
-         VIEW 0: PASSWORDLESS PROFILE CARD (免注册：头像 + 名字 + 性别 + 省市 + 8维引力胶囊)
+         VIEW 0: FRESH & CLEAN PROFILE CARD (免注册：头像 + 名字 + 性别 + 自动GPS坐标 + 分类胶囊)
          ================================================================= -->
     <section id="view-onboard" class="view">
       <header class="top-bar">
@@ -52,33 +51,33 @@
           </div>
           <span>Boop</span>
         </div>
-        <button type="button" class="theme-btn js-toggle-theme" aria-label="切换主题">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.43-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h1.99c3.05 0 5.55-2.5 5.55-5.55C21.96 6.01 17.46 2 12 2z"/></svg>
-        </button>
+        <div class="top-actions">
+          <button id="ob-loc-btn" type="button" class="loc-chip" title="点击刷新真实定位">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span id="ob-loc-text">定位中...</span>
+          </button>
+          <button type="button" class="theme-btn js-toggle-theme" aria-label="切换主题">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.43-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h1.99c3.05 0 5.55-2.5 5.55-5.55C21.96 6.01 17.46 2 12 2z"/></svg>
+          </button>
+        </div>
       </header>
 
       <form id="onboard-form" class="onboard-scroll">
-        <div>
-          <div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;">免注册 · 建立你的引力名片</div>
-          <div style="font-size:12px;color:var(--text-2);margin-top:2px;">根据性格、兴趣权重与城市坐标，自动计算你与每个人的引力距离</div>
-        </div>
+        <div style="font-size:21px;font-weight:700;letter-spacing:-0.02em;">你的引力名片</div>
 
-        <!-- Avatar Selection + Custom Upload -->
+        <!-- Clean Avatar Row -->
         <div class="avatar-picker-row">
           <div class="avatar-current-wrap">
-            <img id="ob-avatar-preview" class="avatar-img" alt="当前头像" />
-            <label for="ob-avatar-file" class="avatar-upload-btn" title="上传自定义头像">+</label>
+            <img id="ob-avatar-preview" class="avatar-img" alt="头像" />
+            <label for="ob-avatar-file" class="avatar-upload-btn" title="上传本地照片">+</label>
             <input id="ob-avatar-file" type="file" accept="image/*" class="hidden" />
           </div>
-          <div style="min-width:0;flex:1;">
-            <div style="font-size:12px;color:var(--text-2);margin-bottom:4px;">滑动选默认头像，或点左下「+」上传照片</div>
-            <div id="ob-avatar-strip" class="avatar-preset-strip"></div>
-          </div>
+          <div id="ob-avatar-strip" class="avatar-preset-strip"></div>
         </div>
 
         <!-- Name + Gender -->
         <div class="profile-grid-2">
-          <input id="ob-alias" class="compact-input" type="text" maxlength="14" placeholder="你的名字 / 昵称" autocomplete="off" required />
+          <input id="ob-alias" class="compact-input" type="text" maxlength="14" placeholder="昵称" autocomplete="off" required />
           <div class="gender-pills" id="ob-gender-group">
             <button type="button" class="gender-btn active" data-gender="男生">男生</button>
             <button type="button" class="gender-btn" data-gender="女生">女生</button>
@@ -86,31 +85,27 @@
           </div>
         </div>
 
-        <!-- Province + City Cascade -->
-        <div class="profile-grid-2">
-          <select id="ob-prov" class="compact-select" aria-label="所在省份"></select>
-          <select id="ob-city" class="compact-select" aria-label="所在城市"></select>
-        </div>
-
         <!-- Selected Weighted Capsules Tray -->
         <div class="selected-tray">
           <div class="tray-head">
-            <span>已选胶囊（点选先后决定匹配权重，最多 10 个）</span>
+            <span>我的标签</span>
             <span id="ob-sel-count">0 / 10</span>
           </div>
           <div id="ob-selected-pills" class="cat-pills"></div>
         </div>
 
-        <!-- 8-Dimension Category Tabs + Pool -->
-        <div id="ob-dim-tabs" class="dim-tabs"></div>
-        <div id="ob-dim-pool" class="dim-pool"></div>
+        <!-- Visually Distinct Category Tab Strip + Soft Capsule Pool -->
+        <div class="catalog-box">
+          <div id="ob-dim-tabs" class="dim-tabs" role="tablist"></div>
+          <div id="ob-dim-pool" class="dim-pool"></div>
+        </div>
 
-        <button type="submit" class="btn-primary" style="margin-top:4px;flex-shrink:0;">进入引力场</button>
+        <button type="submit" class="btn-primary" style="margin-top:auto;flex-shrink:0;">进入</button>
       </form>
     </section>
 
     <!-- =================================================================
-         VIEW 1: DUAL-MODE LOBBY (动态人际距离星图网络 <-> 列表视图)
+         VIEW 1: DUAL-MODE LOBBY (Top-10 头像 + 漫游星点动态图谱 <-> 卡片列表)
          ================================================================= -->
     <section id="view-lobby" class="view">
       <header class="top-bar">
@@ -126,7 +121,7 @@
             <span class="dot"></span>
             <span id="online-count-label">1 在线</span>
           </span>
-          <button id="btn-edit-me" type="button" class="pill pill-sm" aria-label="编辑个人名片与胶囊" style="gap:6px;padding-left:6px;">
+          <button id="btn-edit-me" type="button" class="pill pill-sm" aria-label="我的名片" style="gap:6px;padding-left:6px;">
             <img id="lobby-my-avatar" class="avatar-xs" alt="" />
             <span id="my-name-pill">我</span>
           </button>
@@ -136,28 +131,24 @@
         </div>
       </header>
 
-      <!-- Dual View Mode Toggle: 动态距离图谱 vs 列表 -->
+      <!-- Clean Dual View Mode Row + Live GPS Badge -->
       <div class="lobby-mode-row">
         <div class="mode-seg" role="tablist">
-          <button type="button" class="mode-seg-btn active" data-lobby-mode="graph">引力星图</button>
-          <button type="button" class="mode-seg-btn" data-lobby-mode="list">卡片列表</button>
+          <button type="button" class="mode-seg-btn active" data-lobby-mode="graph">星图</button>
+          <button type="button" class="mode-seg-btn" data-lobby-mode="list">列表</button>
         </div>
-        <span id="my-loc-badge" style="font-size:12px;color:var(--text-2);"></span>
+        <button id="my-loc-badge" type="button" class="loc-chip" title="点击刷新定位"></button>
       </div>
 
       <div class="lobby-filter-bar" id="filter-pills"></div>
 
-      <!-- Mode A: Dynamic Force-Directed Social Distance Network -->
+      <!-- Mode A: Dynamic Force-Directed & Orbiting Star Network -->
       <div id="lobby-graph-wrap" class="graph-stage">
-        <div class="graph-legend">
-          <span>越靠近中心 = 综合引力距离越近</span>
-          <span>点击头像即可噗噗</span>
-        </div>
         <canvas id="network-canvas"></canvas>
         <div id="graph-selected-card" class="graph-node-card hidden"></div>
       </div>
 
-      <!-- Mode B: Classic Clean Card List -->
+      <!-- Mode B: Clean Card List -->
       <div id="lobby-list-wrap" class="lobby-body hidden">
         <div id="people-list" class="people-stack"></div>
 
@@ -168,32 +159,32 @@
       </div>
 
       <footer class="lobby-footer">
-        <button id="btn-quick-match" type="button" class="btn-primary" style="height:48px;">
-          <span id="match-label">按引力匹配</span>
+        <button id="btn-quick-match" type="button" class="btn-primary" style="height:46px;">
+          <span id="match-label">随机噗噗</span>
         </button>
-        <button id="btn-open-room-sheet" type="button" class="btn-ghost" style="height:48px;">房间号</button>
+        <button id="btn-open-room-sheet" type="button" class="btn-ghost" style="height:46px;">房间号</button>
       </footer>
     </section>
 
     <!-- =================================================================
-         VIEW 2: TWO-BUBBLE LIVE STAGE (退出房间 + AI 托管 + 轻飘表情 & 全屏烟花炸弹)
+         VIEW 2: TWO-BUBBLE LIVE STAGE (退出房间 + AI托管 + 突然放大互动贴纸 & 全屏烟花炸弹)
          ================================================================= -->
     <section id="view-live" class="view">
       <header class="room-bar">
         <button id="btn-leave" type="button" class="btn-exit-room" aria-label="退出房间">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          <span>退出房间</span>
+          <span>退出</span>
         </button>
 
         <div class="room-peer">
           <img id="peer-avatar-head" class="avatar-xs" alt="" />
           <span class="dot" id="peer-dot"></span>
-          <span id="peer-name">等待加入</span>
-          <span id="room-code-badge" class="room-code-cap" title="点击复制房间链接">#0000</span>
+          <span id="peer-name">连接中...</span>
+          <span id="room-code-badge" class="room-code-cap" title="复制房间链接">#0000</span>
         </div>
 
         <div class="top-actions">
-          <button id="btn-keep" type="button" class="ctrl-pill" style="height:34px;padding:0 10px;" aria-label="互存好友">
+          <button id="btn-keep" type="button" class="ctrl-pill" style="height:32px;padding:0 10px;" aria-label="互存好友">
             <span>收藏</span>
           </button>
           <button type="button" class="theme-btn js-toggle-theme" style="width:32px;height:32px;" aria-label="切换主题">
@@ -206,36 +197,35 @@
         <!-- Top Bubble: Peer Live Stream -->
         <div class="bubble-peer" id="peer-bubble" data-mood="normal">
           <div id="topic-pill" class="topic-pill-bar hidden"></div>
-          <div id="ai-peer-badge" class="ai-live-badge hidden">AI 机器人托管中</div>
+          <div id="ai-peer-badge" class="ai-live-badge hidden">AI 托管中</div>
           <div id="ghost-line" class="prev-ghost hidden"></div>
 
           <div class="peer-live-words muted" id="peer-words-wrap">
-            <span id="peer-words">等待对方敲字</span><span id="peer-ime" class="ime-span hidden"></span><span id="peer-caret" class="caret hidden"></span>
+            <span id="peer-words">正在连接对方...</span><span id="peer-ime" class="ime-span hidden"></span><span id="peer-caret" class="caret hidden"></span>
           </div>
 
           <div id="peer-state-tag" class="peer-foot-tag hidden">正在回删</div>
         </div>
 
-        <!-- Middle Tactile Controls -->
+        <!-- Middle Clean Controls -->
         <div class="honk-controls">
           <div class="ctrl-group">
             <button id="btn-topic" type="button" class="ctrl-pill">换话题</button>
             <button id="btn-ai" type="button" class="ctrl-pill">AI 托管</button>
             <button id="btn-nudge" type="button" class="ctrl-pill">戳一戳</button>
           </div>
-          <span style="font-size:11px;color:var(--text-3);">点下方表情轻飘或全屏</span>
         </div>
 
-        <!-- Shared Reaction Strip: Gentle Floating Bubbles + Full-Screen Firework/Bomb -->
-        <div class="reaction-tray" id="reaction-tray" aria-label="发送共享表情">
-          <button type="button" class="react-chip" data-kind="heart" data-mode="float"><span>♥</span><span>比心</span></button>
-          <button type="button" class="react-chip" data-kind="bubble" data-mode="float"><span>◌</span><span>泡泡</span></button>
-          <button type="button" class="react-chip" data-kind="sakura" data-mode="float"><span>✿</span><span>落樱</span></button>
-          <button type="button" class="react-chip" data-kind="coffee" data-mode="float"><span>✦</span><span>干杯</span></button>
-          <button type="button" class="react-chip" data-kind="pat" data-mode="float"><span>◡̈</span><span>摸摸头</span></button>
-          <button type="button" class="react-chip" data-kind="moon" data-mode="float"><span>☾</span><span>晚风</span></button>
-          <button type="button" class="react-chip burst" data-kind="firework" data-mode="fullscreen"><span>✺</span><span>全屏烟花</span></button>
-          <button type="button" class="react-chip burst" data-kind="bomb" data-mode="fullscreen"><span>✸</span><span>超新星炸弹</span></button>
+        <!-- Shared Reaction Strip: Pop-Zoom Stickers + Full-Screen Firework/Bomb -->
+        <div class="reaction-tray" id="reaction-tray" aria-label="互动表情">
+          <button type="button" class="react-chip" data-kind="pat" data-mode="pop"><span>🤚</span><span>摸摸头</span></button>
+          <button type="button" class="react-chip" data-kind="cheers" data-mode="pop"><span>🥂</span><span>干杯</span></button>
+          <button type="button" class="react-chip" data-kind="heart" data-mode="pop"><span>💖</span><span>比心</span></button>
+          <button type="button" class="react-chip" data-kind="hug" data-mode="pop"><span>🫂</span><span>抱抱</span></button>
+          <button type="button" class="react-chip" data-kind="highfive" data-mode="pop"><span>🙌</span><span>击掌</span></button>
+          <button type="button" class="react-chip" data-kind="poke" data-mode="pop"><span>👉</span><span>戳脸</span></button>
+          <button type="button" class="react-chip burst" data-kind="firework" data-mode="fullscreen"><span>🎆</span><span>烟花</span></button>
+          <button type="button" class="react-chip burst" data-kind="bomb" data-mode="fullscreen"><span>💣</span><span>炸弹</span></button>
         </div>
 
         <!-- Bottom Bubble: Self Live Input -->
@@ -260,16 +250,19 @@
     </section>
 
     <!-- =================================================================
-         SHEET 1: EDIT MY PROFILE CARD & WEIGHTED CAPSULES
+         SHEET 1: CLEAN PROFILE CARD EDITOR (零冗余提示字 + 清晰分类Tab vs 胶囊)
          ================================================================= -->
     <div id="me-modal" class="modal-mask hidden">
-      <div class="sheet" style="max-height:88dvh;overflow-y:auto;">
+      <div class="sheet">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div style="font-size:16px;font-weight:600;">我的引力名片与权重</div>
-            <div style="font-size:12px;color:var(--text-2);margin-top:2px;">修改头像、城市或胶囊后，引力距离实时重算</div>
+          <div style="font-size:17px;font-weight:700;">我的名片</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button id="edit-loc-btn" type="button" class="loc-chip" title="重新获取GPS真实定位">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span id="edit-loc-text">已定位</span>
+            </button>
+            <button id="btn-save-me" type="button" class="btn-boop" style="height:34px;">保存</button>
           </div>
-          <button id="btn-save-me" type="button" class="btn-boop" style="height:34px;">保存</button>
         </div>
 
         <div class="avatar-picker-row">
@@ -282,7 +275,7 @@
         </div>
 
         <div class="profile-grid-2">
-          <input id="edit-alias" class="compact-input" type="text" maxlength="14" placeholder="名字" />
+          <input id="edit-alias" class="compact-input" type="text" maxlength="14" placeholder="昵称" />
           <div class="gender-pills" id="edit-gender-group">
             <button type="button" class="gender-btn" data-edit-gender="男生">男生</button>
             <button type="button" class="gender-btn" data-edit-gender="女生">女生</button>
@@ -290,21 +283,18 @@
           </div>
         </div>
 
-        <div class="profile-grid-2">
-          <select id="edit-prov" class="compact-select"></select>
-          <select id="edit-city" class="compact-select"></select>
-        </div>
-
         <div class="selected-tray">
           <div class="tray-head">
-            <span>已选权重胶囊（点 × 移除）</span>
+            <span>我的标签</span>
             <span id="edit-sel-count">0 / 10</span>
           </div>
           <div id="edit-selected-pills" class="cat-pills"></div>
         </div>
 
-        <div id="edit-dim-tabs" class="dim-tabs"></div>
-        <div id="edit-dim-pool" class="dim-pool"></div>
+        <div class="catalog-box">
+          <div id="edit-dim-tabs" class="dim-tabs" role="tablist"></div>
+          <div id="edit-dim-pool" class="dim-pool"></div>
+        </div>
       </div>
     </div>
 
@@ -314,13 +304,13 @@
     <div id="room-modal" class="modal-mask hidden">
       <div class="sheet">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size:16px;font-weight:600;">双人房间</span>
+          <span style="font-size:16px;font-weight:600;">房间号</span>
           <button id="btn-close-room-modal" type="button" class="pill pill-sm">关闭</button>
         </div>
-        <button id="btn-new-room" type="button" class="btn-primary" style="height:48px;">新建 4 位房间</button>
+        <button id="btn-new-room" type="button" class="btn-primary" style="height:46px;">新建 4 位房间</button>
         <form id="join-room-form" class="pin-row">
-          <input id="room-code-input" class="name-input" style="height:48px;font-size:16px;" type="text" maxlength="8" placeholder="输入房间号" />
-          <button type="submit" class="btn-ghost" style="height:48px;">进入</button>
+          <input id="room-code-input" class="name-input" style="height:46px;font-size:16px;" type="text" maxlength="8" placeholder="输入房间号" />
+          <button type="submit" class="btn-ghost" style="height:46px;">进入</button>
         </form>
       </div>
     </div>
@@ -331,7 +321,7 @@
     <div id="call-modal" class="modal-mask center hidden">
       <div class="dialog-card">
         <img id="call-avatar" class="avatar-img" style="width:56px;height:56px;" alt="" />
-        <div id="call-title" style="font-size:18px;font-weight:600;">阿泽 噗噗了你</div>
+        <div id="call-title" style="font-size:18px;font-weight:600;">噗噗呼叫</div>
         <div id="call-sub" style="font-size:12px;color:var(--text-2);margin-top:-6px;"></div>
         <div id="call-tags" class="person-pills" style="justify-content:center;"></div>
 
@@ -353,11 +343,11 @@
         <div class="brand-mark" style="width:44px;height:44px;border-radius:50%;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg>
         </div>
-        <div id="ai-invite-title" style="font-size:17px;font-weight:600;">对方邀请开启 AI 机器人托管</div>
-        <div style="font-size:13px;color:var(--text-2);">接受后将由双方 AI 机器人结合共同高权重兴趣自动敲字对聊，敲任意键随时接管</div>
+        <div id="ai-invite-title" style="font-size:17px;font-weight:600;">对方邀请 AI 托管</div>
+        <div style="font-size:13px;color:var(--text-2);">双方 AI 自动敲字破冰，按任意键随时接管</div>
         <div class="dialog-actions">
           <button id="btn-ai-decline" type="button" class="btn-ghost">暂不</button>
-          <button id="btn-ai-accept" type="button" class="btn-primary" style="height:44px;">接受托管</button>
+          <button id="btn-ai-accept" type="button" class="btn-primary" style="height:44px;">开启</button>
         </div>
       </div>
     </div>

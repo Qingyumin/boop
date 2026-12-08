@@ -1,16 +1,11 @@
 ﻿{
-    "features":  [
-                     "social-gravity-bhattacharyya-haversine-distance",
-                     "162-capsules-8-dimensions",
-                     "passwordless-avatar-gender-city-card",
-                     "dual-lobby-force-graph-and-list",
-                     "5-theme-palettes",
-                     "gentle-float-and-fullscreen-firework-bomb"
-                 ],
-    "version":  "7.0.0",
-    "relay":  "https-sse-realtime",
-    "adminUrl":  "https://qingyumin.github.io/boop/admin.html",
-    "app":  "Boop",
-    "pagesUrl":  "https://qingyumin.github.io/boop/",
-    "githubRepo":  "https://github.com/Qingyumin/boop"
+    "highlights":  [
+                       "Fresh Minimalist UI + Underlined Category Tabs vs Rounded Tag Chips",
+                       "Auto Real GPS + IP Geolocation + Exact 100m/km Haversine Distance",
+                       "Pop-Zoom Burst Interactive Stickers (Pat, Cheers, Heart, Hug, High5, Poke)",
+                       "Triple-Redundant WSS MQTT Mesh + Compact Avatar Sync (Fixes Asymmetric Visibility \u0026 Room Wait)",
+                       "Scalable Swimming Star Graph (Top-10 Hero Avatars + 11+ Rotating Star Dots)"
+                   ],
+    "version":  "8.0.0",
+    "releasedAt":  "2026-12-08T16:24:13.6985235+08:00"
 }

@@ -97,6 +97,9 @@ function getRealOnlineUsersSnapshot() {
       gender: rep.gender || "",
       province: rep.province || "",
       city: rep.city || "",
+      lat: typeof rep.lat === "number" ? rep.lat : null,
+      lng: typeof rep.lng === "number" ? rep.lng : null,
+      locLabel: rep.locLabel || rep.city || "",
       avatar: rep.avatar || "av_cat",
       statusLine: rep.statusLine || "",
       personaBio: rep.personaBio || "",
@@ -128,6 +131,7 @@ function broadcastLobbyPresence() {
           distance: res.distance,
           distanceLabel: res.distanceLabel,
           geoKm: res.geoKm,
+          geoText: res.geoText,
           resonanceScore: res.score,
           sharedTags: res.sharedTags
         };
@@ -293,6 +297,9 @@ function buildRoster(room) {
           gender: p.gender || "",
           province: p.province || "",
           city: p.city || "",
+          lat: typeof p.lat === "number" ? p.lat : null,
+          lng: typeof p.lng === "number" ? p.lng : null,
+          locLabel: p.locLabel || p.city || "",
           avatar: p.avatar || "av_cat",
           statusLine: p.statusLine || "",
           personaBio: p.personaBio || "",
@@ -308,7 +315,7 @@ function buildRoomResonance(room) {
   const a = room.seats.get("A");
   const b = room.seats.get("B");
   if (!a || !b) return { score: null, sharedTags: [] };
-  return computeResonance(a.tags, b.tags, b.vibeScore);
+  return computeResonance(a, b);
 }
 
 function stopRoomAiLoop(room) {
@@ -560,6 +567,9 @@ function handleClientMessage(client, msg) {
     client.gender = user.gender;
     client.province = user.province;
     client.city = user.city;
+    client.lat = user.lat;
+    client.lng = user.lng;
+    client.locLabel = user.locLabel;
     client.avatar = user.avatar;
     client.statusLine = user.statusLine;
     client.personaBio = user.personaBio;
@@ -582,6 +592,9 @@ function handleClientMessage(client, msg) {
         gender: msg.gender,
         province: msg.province,
         city: msg.city,
+        lat: msg.lat,
+        lng: msg.lng,
+        locLabel: msg.locLabel,
         avatar: msg.avatar,
         statusLine: msg.statusLine,
         personaBio: msg.personaBio,
@@ -592,6 +605,9 @@ function handleClientMessage(client, msg) {
       client.gender = user.gender;
       client.province = user.province;
       client.city = user.city;
+      client.lat = user.lat;
+      client.lng = user.lng;
+      client.locLabel = user.locLabel;
       client.avatar = user.avatar;
       client.statusLine = user.statusLine;
       client.personaBio = user.personaBio;
@@ -625,7 +641,7 @@ function handleClientMessage(client, msg) {
     }
 
     const callId = "call_" + crypto.randomBytes(5).toString("hex");
-    const res = computeResonance(client.tags, targetClient.tags, targetClient.vibeScore);
+    const res = computeResonance(client, targetClient);
 
     const timer = setTimeout(() => {
       const c = pendingCalls.get(callId);
@@ -649,7 +665,8 @@ function handleClientMessage(client, msg) {
       fromUid: client.uid,
       fromAlias: client.alias,
       fromAvatar: client.avatar || "av_cat",
-      fromCity: client.city ? `${client.province}·${client.city}` : "",
+      fromCity: client.locLabel || client.city || "",
+      geoText: res.geoText || "",
       fromStatus: client.statusLine,
       sharedTags: res.sharedTags,
       distance: res.distance,
@@ -985,7 +1002,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({
       ok: true,
-      version: "7.0.0",
+      version: "7.5.0",
       realOnlineUsers: authedByUid.size,
       activeRooms: rooms.size,
       uptimeSec: Math.round(process.uptime())
@@ -997,7 +1014,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify({
       app: "Boop",
-      version: "7.0.0",
+      version: "7.5.0",
       port: PORT,
       lanUrls: getLanUrls(),
       realOnlineCount: authedByUid.size,
@@ -1171,7 +1188,7 @@ server.on("upgrade", (req, socket) => {
   let recvBuffer = Buffer.alloc(0);
   socket.on("data", (chunk) => {
     recvBuffer = Buffer.concat([recvBuffer, chunk]);
-    if (recvBuffer.length > 131072) {
+    if (recvBuffer.length > 524288) {
       socket.destroy();
       return;
     }

@@ -63,6 +63,9 @@ try { db.exec(`ALTER TABLE users ADD COLUMN status_line TEXT NOT NULL DEFAULT '�
 try { db.exec(`ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT '';`); } catch (_) {}
 try { db.exec(`ALTER TABLE users ADD COLUMN province TEXT NOT NULL DEFAULT '';`); } catch (_) {}
 try { db.exec(`ALTER TABLE users ADD COLUMN city TEXT NOT NULL DEFAULT '';`); } catch (_) {}
+try { db.exec(`ALTER TABLE users ADD COLUMN lat REAL DEFAULT NULL;`); } catch (_) {}
+try { db.exec(`ALTER TABLE users ADD COLUMN lng REAL DEFAULT NULL;`); } catch (_) {}
+try { db.exec(`ALTER TABLE users ADD COLUMN loc_label TEXT NOT NULL DEFAULT '';`); } catch (_) {}
 try { db.exec(`ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT 'av_cat';`); } catch (_) {}
 
 // Clean out any earlier simulated bonds (`sim_*`) so the database is 100% pure real human data
@@ -73,11 +76,11 @@ try {
 const stmts = {
   getUser: db.prepare("SELECT * FROM users WHERE uid = ?"),
   insertUser: db.prepare(`
-    INSERT INTO users (uid, auth_token, alias, gender, province, city, avatar, status_line, persona_bio, tags_json, vibe_score, ratings_count, ai_calls_today, ai_quota_day, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 5.00, 1, 0, ?, ?, ?)
+    INSERT INTO users (uid, auth_token, alias, gender, province, city, lat, lng, loc_label, avatar, status_line, persona_bio, tags_json, vibe_score, ratings_count, ai_calls_today, ai_quota_day, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 5.00, 1, 0, ?, ?, ?)
   `),
   updateProfile: db.prepare(`
-    UPDATE users SET alias = ?, gender = ?, province = ?, city = ?, avatar = ?, status_line = ?, persona_bio = ?, tags_json = ?, updated_at = ? WHERE uid = ?
+    UPDATE users SET alias = ?, gender = ?, province = ?, city = ?, lat = ?, lng = ?, loc_label = ?, avatar = ?, status_line = ?, persona_bio = ?, tags_json = ?, updated_at = ? WHERE uid = ?
   `),
   updateRating: db.prepare(`
     UPDATE users SET vibe_score = ?, ratings_count = ?, updated_at = ? WHERE uid = ?
@@ -124,6 +127,9 @@ function getAuthenticatedUser(uid, authToken) {
     gender: row.gender || "",
     province: row.province || "",
     city: row.city || "",
+    lat: typeof row.lat === "number" ? row.lat : null,
+    lng: typeof row.lng === "number" ? row.lng : null,
+    locLabel: row.loc_label || row.city || "",
     avatar: row.avatar || "av_cat",
     statusLine: row.status_line || "在线等一位真人实时敲字同频",
     personaBio: row.persona_bio || "",
@@ -133,27 +139,33 @@ function getAuthenticatedUser(uid, authToken) {
   };
 }
 
-function upsertRealUser({ uid, authToken, alias, gender, province, city, avatar, statusLine, personaBio, tags }) {
+function upsertRealUser({ uid, authToken, alias, gender, province, city, lat, lng, locLabel, avatar, statusLine, personaBio, tags }) {
   const now = Date.now();
   const cleanAlias = String(alias || "").trim().slice(0, 18);
   if (!cleanAlias) throw new Error("请填写你的名字或代号");
   const cleanGender = String(gender || "").trim().slice(0, 10);
   const cleanProv = String(province || "").trim().slice(0, 16);
-  const cleanCity = String(city || "").trim().slice(0, 20);
-  const cleanAvatar = String(avatar || "av_cat").slice(0, 48000);
+  const cleanCity = String(city || "").trim().slice(0, 24);
+  const cleanLat = typeof lat === "number" && Number.isFinite(lat) ? Number(lat.toFixed(6)) : null;
+  const cleanLng = typeof lng === "number" && Number.isFinite(lng) ? Number(lng.toFixed(6)) : null;
+  const cleanLocLabel = String(locLabel || cleanCity || "").trim().slice(0, 28);
+  const cleanAvatar = String(avatar || "av_cat").slice(0, 64000);
   const cleanStatus = String(statusLine || "").trim().slice(0, 48);
   const cleanBio = String(personaBio || "").trim().slice(0, 80);
   const cleanTags = Array.isArray(tags) && tags.length ? tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 14) : ["落日飞车", "绝命毒师"];
 
   const existing = getAuthenticatedUser(uid, authToken);
   if (existing) {
-    stmts.updateProfile.run(cleanAlias, cleanGender, cleanProv, cleanCity, cleanAvatar, cleanStatus, cleanBio, JSON.stringify(cleanTags), now, existing.uid);
+    stmts.updateProfile.run(cleanAlias, cleanGender, cleanProv, cleanCity, cleanLat, cleanLng, cleanLocLabel, cleanAvatar, cleanStatus, cleanBio, JSON.stringify(cleanTags), now, existing.uid);
     return {
       ...existing,
       alias: cleanAlias,
       gender: cleanGender,
       province: cleanProv,
       city: cleanCity,
+      lat: cleanLat,
+      lng: cleanLng,
+      locLabel: cleanLocLabel,
       avatar: cleanAvatar,
       statusLine: cleanStatus,
       personaBio: cleanBio,
@@ -163,7 +175,7 @@ function upsertRealUser({ uid, authToken, alias, gender, province, city, avatar,
 
   const newUid = "u_" + crypto.randomBytes(5).toString("hex");
   const newToken = crypto.randomBytes(18).toString("hex");
-  stmts.insertUser.run(newUid, newToken, cleanAlias, cleanGender, cleanProv, cleanCity, cleanAvatar, cleanStatus, cleanBio, JSON.stringify(cleanTags), todayKey(), now, now);
+  stmts.insertUser.run(newUid, newToken, cleanAlias, cleanGender, cleanProv, cleanCity, cleanLat, cleanLng, cleanLocLabel, cleanAvatar, cleanStatus, cleanBio, JSON.stringify(cleanTags), todayKey(), now, now);
   return {
     uid: newUid,
     authToken: newToken,
@@ -171,6 +183,9 @@ function upsertRealUser({ uid, authToken, alias, gender, province, city, avatar,
     gender: cleanGender,
     province: cleanProv,
     city: cleanCity,
+    lat: cleanLat,
+    lng: cleanLng,
+    locLabel: cleanLocLabel,
     avatar: cleanAvatar,
     statusLine: cleanStatus,
     personaBio: cleanBio,

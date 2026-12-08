@@ -1,7 +1,9 @@
 /**
- * Boop 7.0 · Core Social Gravity Engine + Force-Directed Distance Network +
- * Passwordless Profile (Avatar/Gender/City/168 Capsules) + Theme Palettes +
- * Gentle Floating vs Full-Screen Burst Shared Reactions
+ * Boop 7.5 · Real-Human Live Typing & Gravity Social App
+ * - Zero-Auth MQTT-over-WSS Multi-Broker Global Relay + Local WebSocket (Zero 4KB Payload Drops!)
+ * - Real GPS + IP Geolocation + Exact Meter/Kilometer Haversine Physical Distance
+ * - Scalable Orbiting Star Graph (Top-10 Large Avatars + 11+ Orbiting Star Dots)
+ * - Pop-Zoom Interactive Stage Stickers (摸摸头/干杯/比心/抱抱/击掌/戳脸) + Fullscreen Fireworks/Bomb
  */
 
 (() => {
@@ -18,22 +20,26 @@
     "明天突然放假七天，第一站去哪？",
     "耳机里最舍不得切走的一首歌？",
     "最近哪一瞬间让你觉得很治愈？",
-    "周末你更喜欢窝在家里充电，还是出门追风？"
+    "周末更喜欢宅家充电，还是出门吹风？"
   ];
 
   const REACTION_CATALOG = {
-    heart:    { icon: "♥", label: "比心", mode: "float", color: "#FF6B9E" },
-    bubble:   { icon: "◌", label: "轻泡泡", mode: "float", color: "#7CE8FF" },
-    sakura:   { icon: "✿", label: "落樱", mode: "float", color: "#FFB3D1" },
-    coffee:   { icon: "✦", label: "干杯", mode: "float", color: "#F3C69F" },
-    pat:      { icon: "◡̈", label: "摸摸头", mode: "float", color: "#D4F872" },
-    moon:     { icon: "☾", label: "吹晚风", mode: "float", color: "#C3B8FF" },
-    firework: { icon: "✺", label: "漫天烟花", mode: "fullscreen", color: "#FFE270" },
-    bomb:     { icon: "✸", label: "超新星炸弹", mode: "fullscreen", color: "#FF5D73" }
+    pat:      { icon: "🤚", label: "摸摸头", mode: "pop", color: "#D4F872" },
+    cheers:   { icon: "🥂", label: "干杯！", mode: "pop", color: "#F6C86E" },
+    coffee:   { icon: "🥂", label: "干杯！", mode: "pop", color: "#F6C86E" },
+    heart:    { icon: "💖", label: "比心", mode: "pop", color: "#FF6B9E" },
+    hug:      { icon: "🫂", label: "抱抱", mode: "pop", color: "#FFB3D1" },
+    highfive: { icon: "🙌", label: "击掌！", mode: "pop", color: "#7CE8FF" },
+    poke:     { icon: "👉", label: "戳戳脸", mode: "pop", color: "#C3B8FF" },
+    bubble:   { icon: "🫧", label: "戳泡泡", mode: "pop", color: "#7CE8FF" },
+    sakura:   { icon: "🌸", label: "落樱", mode: "pop", color: "#FFB3D1" },
+    moon:     { icon: "🌙", label: "晚安风", mode: "pop", color: "#C3B8FF" },
+    firework: { icon: "🎆", label: "漫天烟花", mode: "fullscreen", color: "#FFE270" },
+    bomb:     { icon: "💣", label: "超新星炸弹", mode: "fullscreen", color: "#FF5D73" }
   };
 
   // =========================================================================
-  // TACTILE WEB AUDIO (Keystrokes, Gentle Breeze Chimes & Full-Screen Booms)
+  // TACTILE WEB AUDIO (Keystrokes, Pop-Boing, Chimes & Full-Screen Booms)
   // =========================================================================
   class Sound {
     constructor() { this.ctx = null; this.ringTimer = null; }
@@ -60,20 +66,20 @@
       o.start(t); o.stop(t + 0.035);
     }
     rub() { this.tick(210); }
-    breeze() {
+    popBoing() {
       const ctx = this.ensure();
       if (!ctx) return;
       const t = ctx.currentTime;
-      [587.33, 783.99].forEach((f, i) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = "sine";
-        o.frequency.setValueAtTime(f, t + i * 0.06);
-        g.gain.setValueAtTime(0.025, t + i * 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.22);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.24);
-      });
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(320, t);
+      o.frequency.exponentialRampToValueAtTime(760, t + 0.09);
+      o.frequency.exponentialRampToValueAtTime(590, t + 0.19);
+      g.gain.setValueAtTime(0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.23);
     }
     chime() {
       const ctx = this.ensure();
@@ -116,7 +122,7 @@
   const sound = new Sound();
 
   // =========================================================================
-  // FULL-SCREEN SPECTACLE ENGINE (Fireworks Multi-Burst & Supernova Bomb!)
+  // STAGE POP-ZOOM STICKERS + FULL-SCREEN FIREWORK/BOMB ENGINE
   // =========================================================================
   class FullScreenFx {
     constructor(canvas, floatLayer, shell) {
@@ -124,7 +130,6 @@
       this.ctx = canvas.getContext("2d");
       this.floatLayer = floatLayer;
       this.shell = shell;
-      this.laneCursor = 0;
       this.particles = [];
       this.rings = [];
       this.running = false;
@@ -137,21 +142,53 @@
       this.h = window.innerHeight;
       this.el.width = this.w * dpr;
       this.el.height = this.h * dpr;
+      this.ctx.setTransform(dpr, 0, 0, this.w ? dpr : 1, 0, 0);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    // Gentle floating drift across screen (non-explosive, poetic & light!)
-    spawnGentleFloat(kind = "heart", xRatio = 0.5) {
-      const meta = REACTION_CATALOG[kind] || REACTION_CATALOG.heart;
-      sound.breeze();
-      const lanes = [14, 58, 34, 66, 22, 48];
-      const lanePct = lanes[this.laneCursor % lanes.length] + (Math.random() - 0.5) * 4;
-      this.laneCursor += 1;
-      const chip = document.createElement("div");
-      chip.className = "gentle-float-item";
-      chip.style.left = `${lanePct}%`;
-      chip.innerHTML = `<span style="color:${meta.color};font-size:17px;">${meta.icon}</span><span>${meta.label}</span>`;
-      this.floatLayer.appendChild(chip);
-      setTimeout(() => chip.remove(), 4200);
+    // Sudden Pop-Zoom Interactive Sticker + Radial Sparkle Burst!
+    spawnPopZoom(kind = "pat") {
+      const meta = REACTION_CATALOG[kind] || REACTION_CATALOG.pat;
+      sound.popBoing();
+
+      // Clear excessive old stickers so rapid clicks stay snappy
+      while (this.floatLayer.children.length >= 3) {
+        this.floatLayer.firstElementChild.remove();
+      }
+
+      const wrap = document.createElement("div");
+      wrap.className = "pop-sticker";
+      const jitterX = (Math.random() - 0.5) * 34;
+      const jitterY = (Math.random() - 0.5) * 24;
+      wrap.style.left = `calc(50% + ${jitterX}px)`;
+      wrap.style.top = `calc(44% + ${jitterY}px)`;
+      wrap.innerHTML = `
+        <div class="pop-sticker-ring" style="border-color:${meta.color};"></div>
+        <div class="pop-sticker-orb" style="border-color:${meta.color};">${meta.icon}</div>
+        <div class="pop-sticker-tag" style="background:${meta.color};color:#101015;">${meta.label}</div>
+      `;
+      this.floatLayer.appendChild(wrap);
+      setTimeout(() => wrap.remove(), 1420);
+
+      // Accompanying crisp radial confetti burst around center
+      const cx = this.w * 0.5 + jitterX;
+      const cy = this.h * 0.44 + jitterY;
+      const cols = [meta.color, "#FFFFFF", "#FFE270", "#7CE8FF"];
+      for (let i = 0; i < 24; i++) {
+        const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.2;
+        const sp = 4.2 + Math.random() * 5.8;
+        this.particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          g: 0.09,
+          drag: 0.94,
+          size: 3 + Math.random() * 3.2,
+          alpha: 1,
+          decay: 0.028 + Math.random() * 0.012,
+          color: cols[i % cols.length]
+        });
+      }
+      this.startLoop();
     }
     // Fullscreen Firework Salvo or Supernova Bomb!
     triggerFullScreen(kind = "firework") {
@@ -182,7 +219,6 @@
         }
         this.startLoop();
       } else {
-        // Multi-salvo full-screen fireworks across top, middle, and bottom!
         const palette = [
           ["#FFE270", "#FF9A5A", "#FFF6CC"],
           ["#FF7EB6", "#7CE8FF", "#E4C7FF"],
@@ -190,13 +226,7 @@
           ["#FF9A5A", "#FF5D9E", "#FFE270"],
           ["#7CE8FF", "#C3B8FF", "#FFFFFF"]
         ];
-        const coords = [
-          [0.24, 0.20],
-          [0.74, 0.28],
-          [0.48, 0.48],
-          [0.26, 0.68],
-          [0.72, 0.62]
-        ];
+        const coords = [[0.24, 0.20], [0.74, 0.28], [0.48, 0.48], [0.26, 0.68], [0.72, 0.62]];
         [0, 140, 280, 440, 600].forEach((delay, idx) => {
           setTimeout(() => {
             sound.chime();
@@ -226,12 +256,19 @@
       }
     }
     play(kind, mode) {
-      const m = mode || REACTION_CATALOG[kind]?.mode || "float";
+      const m = mode || REACTION_CATALOG[kind]?.mode || "pop";
       if (m === "fullscreen" || kind === "firework" || kind === "bomb") {
         this.triggerFullScreen(kind);
       } else {
-        this.spawnGentleFloat(kind, 0.35 + Math.random() * 0.3);
+        this.spawnPopZoom(kind);
       }
+    }
+    clear() {
+      this.particles = [];
+      this.rings = [];
+      this.running = false;
+      if (this.ctx) this.ctx.clearRect(0, 0, this.w, this.h);
+      if (dom.floatLayer) dom.floatLayer.innerHTML = "";
     }
     startLoop() {
       if (!this.running) {
@@ -280,14 +317,14 @@
   }
 
   // =========================================================================
-  // DYNAMIC SOCIAL DISTANCE NETWORK GRAPH (Spring-Coulomb Physics Engine)
+  // SCALABLE ORBITING STAR GRAPH (Top-10 Large Avatars + 11+ Rotating Star Dots)
   // =========================================================================
   class SocialForceGraph {
     constructor(canvas, onSelectPeer) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.onSelectPeer = onSelectPeer;
-      this.nodes = new Map(); // uid -> physics node
+      this.nodes = new Map(); // uid -> node
       this.imgCache = new Map();
       this.selectedUid = null;
       this.draggingNode = null;
@@ -318,39 +355,55 @@
       this.me = me;
       this.resize();
       const cx = (this.w || 360) / 2;
-      const cy = (this.h || 380) * 0.46;
-      const maxOrbit = Math.min(cx, cy) * 0.82;
+      const cy = (this.h || 380) * 0.44;
+      const maxOrbit = Math.min(cx, cy) * 0.86;
 
-      const validIds = new Set(peers.map((p) => p.uid));
+      // Sort strictly by weighted gravitational distance (closest / highest weight first!)
+      const sorted = [...peers].sort((a, b) => (a.distance ?? 0.5) - (b.distance ?? 0.5));
+
+      const validIds = new Set(sorted.map((p) => p.uid));
       for (const id of this.nodes.keys()) {
         if (!validIds.has(id)) this.nodes.delete(id);
       }
 
-      peers.forEach((p, idx) => {
-        const dist = typeof p.distance === "number" ? p.distance : 0.45;
-        const targetR = Math.max(88, Math.min(maxOrbit, 78 + dist * (maxOrbit - 68)));
+      sorted.forEach((p, idx) => {
+        const isHero = idx < 10; // Top 10 closest peers = Large Avatar; 11+ = Rotating Star Dot!
+        // Stagger Top-10 Heroes into 2 spacious concentric rings (Inner Top-4 vs Mid 5-10) so 10 avatars never crowd!
+        const heroR = idx < 4
+          ? maxOrbit * (0.46 + idx * 0.03)
+          : maxOrbit * (0.72 + ((idx - 4) % 3) * 0.045);
+        const dotRingR = maxOrbit * (0.94 + ((idx - 10) % 2) * 0.06);
+        const targetR = isHero ? heroR : dotRingR;
+
         let node = this.nodes.get(p.uid);
         if (!node) {
-          const angle = (idx / Math.max(1, peers.length)) * Math.PI * 2 - Math.PI / 3;
+          const angle = isHero
+            ? (idx < 4 ? (idx / 4) * Math.PI * 2 + 0.3 : ((idx - 4) / 6) * Math.PI * 2 + 0.8)
+            : ((idx - 10) * 1.15) % (Math.PI * 2);
           node = {
             uid: p.uid,
-            x: cx + Math.cos(angle) * (targetR + 18),
-            y: cy + Math.sin(angle) * (targetR + 18),
+            x: cx + Math.cos(angle) * targetR,
+            y: cy + Math.sin(angle) * targetR,
             vx: 0,
             vy: 0,
-            r: 23
+            orbitAngle: angle,
+            orbitSpeed: (idx % 2 === 0 ? 1 : -1) * (0.0032 + (idx % 5) * 0.0007),
+            swimSeed: idx * 1.73 + Math.random() * 2,
+            r: isHero ? 19 : 5.5
           };
           this.nodes.set(p.uid, node);
         }
         node.peer = p;
+        node.rank = idx;
+        node.isHero = isHero;
+        node.r = isHero ? 19 : 5.5;
         node.targetR = targetR;
       });
 
-      // Auto-select closest peer if none selected or old selection left
-      if (peers.length > 0) {
+      if (sorted.length > 0) {
         if (!this.selectedUid || !this.nodes.has(this.selectedUid)) {
-          this.selectedUid = peers[0].uid;
-          this.onSelectPeer(peers[0]);
+          this.selectedUid = sorted[0].uid;
+          this.onSelectPeer(sorted[0]);
         } else {
           this.onSelectPeer(this.nodes.get(this.selectedUid).peer);
         }
@@ -372,10 +425,13 @@
       };
       const onDown = (e) => {
         const { x, y } = getPos(e);
-        for (const node of this.nodes.values()) {
-          if (Math.hypot(x - node.x, y - node.y) <= node.r + 10) {
+        // Check Hero avatars first, then orbiting star dots (generous 14px touch target)
+        const list = Array.from(this.nodes.values()).sort((a, b) => (a.isHero === b.isHero ? 0 : a.isHero ? -1 : 1));
+        for (const node of list) {
+          const hitR = node.isHero ? node.r + 9 : 14;
+          if (Math.hypot(x - node.x, y - node.y) <= hitR) {
             this.selectedUid = node.uid;
-            this.draggingNode = node;
+            if (node.isHero) this.draggingNode = node;
             sound.tick(540);
             this.onSelectPeer(node.peer);
             return;
@@ -386,7 +442,7 @@
         if (!this.draggingNode) return;
         const { x, y } = getPos(e);
         this.draggingNode.x = Math.max(30, Math.min(this.w - 30, x));
-        this.draggingNode.y = Math.max(30, Math.min(this.h - 70, y));
+        this.draggingNode.y = Math.max(30, Math.min(this.h - 74, y));
         this.draggingNode.vx = 0;
         this.draggingNode.vy = 0;
       };
@@ -405,8 +461,8 @@
       const w = this.w || 360;
       const h = this.h || 380;
       const cx = w / 2;
-      const cy = this.nodes.size > 0 ? h * 0.43 : h * 0.5;
-      this.phase += 0.025;
+      const cy = this.nodes.size > 0 ? h * 0.42 : h * 0.48;
+      this.phase += 0.022;
 
       const styles = getComputedStyle(document.documentElement);
       const accent = styles.getPropertyValue("--accent").trim() || "#D4F872";
@@ -419,48 +475,61 @@
       const ctx = this.ctx;
       ctx.clearRect(0, 0, w, h);
 
-      // 1. Draw Gravitational Distance Orbits (0.25 AU, 0.55 AU, 0.85 AU)
-      const maxR = Math.min(cx, cy) * 0.86;
-      [0.34, 0.64, 0.94].forEach((ratio, idx) => {
+      // 1. Draw Clean Orbital Rings
+      const maxR = Math.min(cx, cy) * 0.88;
+      [0.36, 0.66, 0.94].forEach((ratio, idx) => {
         ctx.save();
         ctx.strokeStyle = graphRing;
         ctx.lineWidth = 1;
-        ctx.setLineDash(idx === 1 ? [4, 5] : []);
+        ctx.setLineDash(idx === 2 ? [3, 5] : idx === 1 ? [4, 5] : []);
         ctx.beginPath();
         ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       });
 
-      // 2. Step Spring-Coulomb Physics for Peer Nodes
-      const arr = Array.from(this.nodes.values());
-      for (let i = 0; i < arr.length; i++) {
-        const n = arr[i];
+      const heroes = [];
+      const dots = [];
+      for (const n of this.nodes.values()) {
+        if (n.isHero) heroes.push(n);
+        else dots.push(n);
+      }
+
+      // 2A. Step Swimming + Spring-Coulomb Physics for Top-10 Hero Avatars
+      for (let i = 0; i < heroes.length; i++) {
+        const n = heroes[i];
         if (n === this.draggingNode) continue;
 
-        // Radial Hooke spring toward exact metric distance targetR!
+        const swimWave = Math.sin(this.phase * 1.15 + n.swimSeed) * 6;
+        const desiredR = n.targetR + swimWave;
         const dx = n.x - cx;
         const dy = n.y - cy;
         const distPx = Math.hypot(dx, dy) || 1;
-        const radialErr = n.targetR - distPx;
-        const kSpring = 0.045;
-        n.vx += (dx / distPx) * radialErr * kSpring;
-        n.vy += (dy / distPx) * radialErr * kSpring;
+        const radialErr = desiredR - distPx;
+        n.vx += (dx / distPx) * radialErr * 0.045;
+        n.vy += (dy / distPx) * radialErr * 0.045;
 
-        // Gentle orbital tangential drift so the star-map feels alive
-        n.vx += (-dy / distPx) * 0.035;
-        n.vy += (dx / distPx) * 0.035;
+        // Gentle continuous orbital swimming motion (游动旋转)
+        const swimSpeed = 0.068 + (10 - n.rank) * 0.004;
+        n.vx += (-dy / distPx) * swimSpeed;
+        n.vy += (dx / distPx) * swimSpeed;
 
-        // Pairwise Coulomb repulsion so avatars never overlap
-        for (let j = i + 1; j < arr.length; j++) {
-          const m = arr[j];
+        // Pairwise repulsion among Top-10 avatars + strong Center Self guard so no avatar covers "我"
+        const minCenterSep = 68;
+        if (distPx < minCenterSep) {
+          const cPush = (minCenterSep - distPx) * 0.14;
+          n.vx += (dx / distPx) * cPush;
+          n.vy += (dy / distPx) * cPush;
+        }
+        for (let j = i + 1; j < heroes.length; j++) {
+          const m = heroes[j];
           const rx = n.x - m.x;
           const ry = n.y - m.y;
           const d2 = rx * rx + ry * ry;
-          const minSep = 62;
-          if (d2 < minSep * minSep && d2 > 0.1) {
-            const d = Math.sqrt(d2);
-            const push = (minSep - d) * 0.08;
+        const minSep = 74;
+        if (d2 < minSep * minSep && d2 > 0.1) {
+          const d = Math.sqrt(d2);
+          const push = (minSep - d) * 0.14;
             const ux = rx / d;
             const uy = ry / d;
             n.vx += ux * push;
@@ -474,78 +543,97 @@
 
         n.vx *= 0.84;
         n.vy *= 0.84;
-        n.x = Math.max(32, Math.min(w - 32, n.x + n.vx));
-        n.y = Math.max(36, Math.min(h - 78, n.y + n.vy));
+        n.x = Math.max(42, Math.min(w - 42, n.x + n.vx));
+        n.y = Math.max(36, Math.min(h - 92, n.y + n.vy));
       }
 
-      // 3. Draw Weighted Edges (Thickness & Pulse proportional to Coupling!)
-      for (const n of arr) {
+      // 2B. Step Smooth Orbital Rotation for 11+ Star Dots
+      for (const d of dots) {
+        d.orbitAngle += d.orbitSpeed;
+        const breathe = Math.sin(this.phase * 1.4 + d.swimSeed) * 4;
+        const r = Math.min(Math.min(cx - 18, cy - 18), d.targetR + breathe);
+        d.x = cx + Math.cos(d.orbitAngle) * r;
+        d.y = cy + Math.sin(d.orbitAngle) * r;
+      }
+
+      // 3. Draw Weighted Tether Lines for Top-10 Heroes (+ Selected Star Dot if clicked!)
+      for (const n of [...heroes, ...dots.filter((d) => d.uid === this.selectedUid)]) {
         const p = n.peer;
         const strength = Math.max(0.18, 1 - (p.distance || 0.5));
         const isSel = n.uid === this.selectedUid;
 
         ctx.save();
         ctx.strokeStyle = isSel ? accent : graphLine;
-        ctx.lineWidth = isSel ? 2.6 : 1 + strength * 2.2;
+        ctx.lineWidth = isSel ? 2.4 : 0.9 + strength * 1.8;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(n.x, n.y);
         ctx.stroke();
 
-        // Flowing signal pulse along edge
-        const tPulse = (this.phase * (0.35 + strength * 0.4)) % 1;
+        const tPulse = (this.phase * (0.35 + strength * 0.35)) % 1;
         const px = cx + (n.x - cx) * tPulse;
         const py = cy + (n.y - cy) * tPulse;
         ctx.fillStyle = accent;
         ctx.beginPath();
-        ctx.arc(px, py, isSel ? 3.2 : 2.2, 0, Math.PI * 2);
+        ctx.arc(px, py, isSel ? 3 : 2, 0, Math.PI * 2);
         ctx.fill();
-
-        // Midpoint Distance Label (offset perpendicular to line so it never collides with text)
-        const mx = cx + (n.x - cx) * 0.44;
-        const my = cy + (n.y - cy) * 0.44;
-        const edx = n.x - cx;
-        const edy = n.y - cy;
-        const elen = Math.hypot(edx, edy) || 1;
-        const nx = -edy / elen;
-        const ny = edx / elen;
-        ctx.font = "600 10px -apple-system, PingFang SC, sans-serif";
-        ctx.fillStyle = text2;
-        ctx.textAlign = "center";
-        ctx.fillText(`${p.resonanceScore || 80}%`, mx + nx * 13, my + ny * 13);
         ctx.restore();
       }
 
-      // 4. Draw Center Self Node ("我")
-      const pulseR = 28 + Math.sin(this.phase * 1.4) * 3;
+      // 4. Draw Orbiting Star Dots (11+ Peers)
+      for (const d of dots) {
+        const isSel = d.uid === this.selectedUid;
+        const twinkle = 0.55 + 0.45 * Math.sin(this.phase * 2.2 + d.swimSeed);
+        ctx.save();
+        ctx.globalAlpha = isSel ? 1 : twinkle;
+        ctx.fillStyle = isSel ? accent : text2;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, isSel ? 8 : d.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isSel) {
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = "600 11px -apple-system, PingFang SC, sans-serif";
+          ctx.fillStyle = text1;
+          ctx.textAlign = "center";
+          ctx.fillText(d.peer.alias, d.x, d.y - 15);
+        }
+        ctx.restore();
+      }
+
+      // 5. Draw Center Self Node ("我")
+      const pulseR = 26 + Math.sin(this.phase * 1.4) * 2.5;
       ctx.save();
       ctx.fillStyle = accent;
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.15;
       ctx.beginPath();
-      ctx.arc(cx, cy, pulseR + 6, 0, Math.PI * 2);
+      ctx.arc(cx, cy, pulseR + 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      this.drawAvatarCircle(cx, cy, 26, this.me?.avatar, accent, 2.8);
+      this.drawAvatarCircle(cx, cy, 24, this.me?.avatar, accent, 2.6);
       ctx.save();
-      ctx.font = "600 12px -apple-system, PingFang SC, sans-serif";
+      ctx.font = "600 11.5px -apple-system, PingFang SC, sans-serif";
       ctx.fillStyle = text1;
       ctx.textAlign = "center";
-      ctx.fillText(this.me?.alias || "我", cx, cy + 41);
+      ctx.fillText(this.me?.alias || "我", cx, cy + 38);
       ctx.restore();
 
-      // 5. Empty State Hint on Graph if Solo
-      if (arr.length === 0) {
+      if (heroes.length === 0 && dots.length === 0) {
         ctx.save();
-        ctx.font = "500 13px -apple-system, PingFang SC, sans-serif";
+        ctx.font = "500 12.5px -apple-system, PingFang SC, sans-serif";
         ctx.fillStyle = text2;
         ctx.textAlign = "center";
-        ctx.fillText("引力场已开启 · 分享链接邀朋友进入星图", cx, cy + 76);
+        ctx.fillText("分享链接，邀朋友进入星图", cx, cy + 72);
         ctx.restore();
       }
 
-      // 6. Draw Peer Avatar Nodes
-      for (const n of arr) {
+      // 6. Draw Top-10 Hero Avatar Nodes
+      for (const n of heroes) {
         const p = n.peer;
         const isSel = n.uid === this.selectedUid;
         if (isSel) {
@@ -554,19 +642,19 @@
           ctx.lineWidth = 2;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r + 6, this.phase * 0.5, this.phase * 0.5 + Math.PI * 2);
+          ctx.arc(n.x, n.y, n.r + 5, this.phase * 0.5, this.phase * 0.5 + Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
-        this.drawAvatarCircle(n.x, n.y, n.r, p.avatar, isSel ? accent : surf2, isSel ? 2.6 : 1.8);
+        this.drawAvatarCircle(n.x, n.y, n.r, p.avatar, isSel ? accent : surf2, isSel ? 2.5 : 1.6);
 
         ctx.save();
-        ctx.font = "600 12px -apple-system, PingFang SC, sans-serif";
+        ctx.font = "600 11.5px -apple-system, PingFang SC, sans-serif";
         ctx.fillStyle = text1;
         ctx.textAlign = "center";
-        const loc = p.city ? ` · ${p.city}` : "";
-        const labelY = n.y < cy - 8 ? n.y - n.r - 10 : n.y + n.r + 15;
-        ctx.fillText(`${p.alias}${loc}`, n.x, labelY);
+        const distBadge = p.geoText ? ` · ${p.geoText}` : "";
+        const labelY = n.y < cy - 8 ? n.y - n.r - 9 : n.y + n.r + 14;
+        ctx.fillText(`${p.alias}${distBadge}`, n.x, labelY);
         ctx.restore();
       }
 
@@ -599,7 +687,163 @@
   }
 
   // =========================================================================
-  // STATE & PERSISTENCE (Passwordless Local Card + Theme)
+  // MINIMAL ZERO-DEPENDENCY MQTT 3.1.1 OVER WSS CLIENT (Unlimited Custom Avatars!)
+  // =========================================================================
+  class MiniMqttWss {
+    constructor(url, clientId, onMsg, onOpen) {
+      this.url = url;
+      this.clientId = clientId;
+      this.onMsg = onMsg;
+      this.onOpen = onOpen;
+      this.ws = null;
+      this.connected = false;
+      this.subs = new Set();
+      this.queue = [];
+      this.buf = new Uint8Array(0);
+      this.pingTimer = null;
+      this.pktId = 1;
+      this.closed = false;
+      this.connect();
+    }
+    encStr(s) {
+      const b = new TextEncoder().encode(s);
+      const out = new Uint8Array(2 + b.length);
+      out[0] = (b.length >> 8) & 0xff;
+      out[1] = b.length & 0xff;
+      out.set(b, 2);
+      return out;
+    }
+    encLen(len) {
+      const out = [];
+      do {
+        let d = len % 128;
+        len = Math.floor(len / 128);
+        if (len > 0) d |= 128;
+        out.push(d);
+      } while (len > 0);
+      return new Uint8Array(out);
+    }
+    pack(typeFlags, body) {
+      const rem = this.encLen(body.length);
+      const pkt = new Uint8Array(1 + rem.length + body.length);
+      pkt[0] = typeFlags;
+      pkt.set(rem, 1);
+      pkt.set(body, 1 + rem.length);
+      return pkt;
+    }
+    concat(...arrs) {
+      const total = arrs.reduce((s, a) => s + a.length, 0);
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const a of arrs) { out.set(a, off); off += a.length; }
+      return out;
+    }
+    connect() {
+      if (this.closed) return;
+      try {
+        const ws = new WebSocket(this.url, "mqtt");
+        ws.binaryType = "arraybuffer";
+        this.ws = ws;
+        ws.onopen = () => {
+          // MQTT 3.1.1 CONNECT packet (Clean Session = 0x02, KeepAlive = 30s)
+          const vh = new Uint8Array([0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x04, 0x02, 0x00, 0x1e]);
+          const pl = this.encStr(this.clientId);
+          ws.send(this.pack(0x10, this.concat(vh, pl)));
+        };
+        ws.onmessage = (ev) => {
+          const chunk = new Uint8Array(ev.data);
+          this.buf = this.concat(this.buf, chunk);
+          this.drainPackets();
+        };
+        ws.onclose = () => {
+          this.connected = false;
+          clearInterval(this.pingTimer);
+          if (!this.closed) setTimeout(() => this.connect(), 2000);
+        };
+        ws.onerror = () => {};
+      } catch (_) {}
+    }
+    drainPackets() {
+      while (this.buf.length >= 2) {
+        let mul = 1, val = 0, idx = 1, byte = 0;
+        do {
+          if (idx >= this.buf.length) return; // wait for more bytes
+          byte = this.buf[idx++];
+          val += (byte & 127) * mul;
+          mul *= 128;
+        } while ((byte & 128) !== 0);
+        const totalLen = idx + val;
+        if (this.buf.length < totalLen) return;
+
+        const header = this.buf[0];
+        const type = header >> 4;
+        const body = this.buf.slice(idx, totalLen);
+        this.buf = this.buf.slice(totalLen);
+
+        if (type === 2) {
+          // CONNACK
+          this.connected = true;
+          for (const t of this.subs) this.sendSub(t);
+          while (this.queue.length) {
+            const [t, p] = this.queue.shift();
+            this.sendPub(t, p);
+          }
+          clearInterval(this.pingTimer);
+          this.pingTimer = setInterval(() => {
+            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+              this.ws.send(new Uint8Array([0xc0, 0x00]));
+            }
+          }, 22000);
+          if (this.onOpen) this.onOpen();
+        } else if (type === 3) {
+          // PUBLISH
+          const qos = (header >> 1) & 0x03;
+          const tLen = (body[0] << 8) | body[1];
+          const topic = new TextDecoder().decode(body.slice(2, 2 + tLen));
+          const pStart = 2 + tLen + (qos > 0 ? 2 : 0);
+          const text = new TextDecoder().decode(body.slice(pStart));
+          if (this.onMsg) this.onMsg(topic, text);
+        }
+      }
+    }
+    subscribe(topic) {
+      this.subs.add(topic);
+      if (this.connected) this.sendSub(topic);
+    }
+    unsubscribe(topic) {
+      this.subs.delete(topic);
+      if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      const id = (this.pktId++ & 0x7fff) || 1;
+      const idBytes = new Uint8Array([(id >> 8) & 0xff, id & 0xff]);
+      this.ws.send(this.pack(0xa2, this.concat(idBytes, this.encStr(topic))));
+    }
+    sendSub(topic) {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      const id = (this.pktId++ & 0x7fff) || 1;
+      const idBytes = new Uint8Array([(id >> 8) & 0xff, id & 0xff]);
+      this.ws.send(this.pack(0x82, this.concat(idBytes, this.encStr(topic), new Uint8Array([0x00]))));
+    }
+    publish(topic, objStr) {
+      if (this.connected && this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.sendPub(topic, objStr);
+      } else {
+        if (this.queue.length < 30) this.queue.push([topic, objStr]);
+      }
+    }
+    sendPub(topic, objStr) {
+      const tBytes = this.encStr(topic);
+      const pBytes = new TextEncoder().encode(objStr);
+      this.ws.send(this.pack(0x30, this.concat(tBytes, pBytes)));
+    }
+    destroy() {
+      this.closed = true;
+      clearInterval(this.pingTimer);
+      try { this.ws?.close(); } catch (_) {}
+    }
+  }
+
+  // =========================================================================
+  // STATE & PERSISTENCE (Auto GPS Coordinates + Theme + Capsules)
   // =========================================================================
   function loadSavedTags() {
     try {
@@ -607,6 +851,13 @@
       if (Array.isArray(t) && t.length) return t.slice(0, 10);
     } catch (_) {}
     return ["INFP", "落日飞车", "绝命毒师", "塞尔达", "羽毛球"];
+  }
+
+  function loadSavedNum(key) {
+    const raw = localStorage.getItem(storePrefix + key);
+    if (raw === null || raw === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
   }
 
   const state = {
@@ -618,8 +869,12 @@
     authToken: localStorage.getItem(storePrefix + "token") || "",
     alias: localStorage.getItem(storePrefix + "alias") || "",
     gender: localStorage.getItem(storePrefix + "gender") || "男生",
-    province: localStorage.getItem(storePrefix + "province") || "上海",
-    city: localStorage.getItem(storePrefix + "city") || "静安",
+    province: localStorage.getItem(storePrefix + "province") || "",
+    city: localStorage.getItem(storePrefix + "city") || "",
+    lat: loadSavedNum("lat"),
+    lng: loadSavedNum("lng"),
+    locLabel: localStorage.getItem(storePrefix + "loc_label") || "",
+    locSource: localStorage.getItem(storePrefix + "loc_source") || "",
     avatar: localStorage.getItem(storePrefix + "avatar") || "av_cat",
     tags: loadSavedTags(),
     activeObDim: "persona",
@@ -647,10 +902,11 @@
     hesitateTimer: null,
     pendingRoomUrl: (qs.get("room") || "").trim().toUpperCase(),
     shareUrl: location.origin + location.pathname,
-    cloudLobbyEs: null,
-    cloudRoomEs: null,
+    mqttBrokers: [],
+    seenMsgIds: new Set(),
     cloudPeersMap: new Map(),
     cloudHeartbeat: null,
+    cloudRoomHeartbeat: null,
     cloudKeystrokeTimer: null,
     cloudPendingFrame: null,
     cloudKeepPeer: false
@@ -684,13 +940,13 @@
     vLive: $("view-live"),
     // Onboard Card
     obForm: $("onboard-form"),
+    obLocBtn: $("ob-loc-btn"),
+    obLocText: $("ob-loc-text"),
     obAvatarPreview: $("ob-avatar-preview"),
     obAvatarFile: $("ob-avatar-file"),
     obAvatarStrip: $("ob-avatar-strip"),
     obAlias: $("ob-alias"),
     obGenderGroup: $("ob-gender-group"),
-    obProv: $("ob-prov"),
-    obCity: $("ob-city"),
     obSelCount: $("ob-sel-count"),
     obSelectedPills: $("ob-selected-pills"),
     obDimTabs: $("ob-dim-tabs"),
@@ -738,13 +994,13 @@
     selfHint: $("self-hint"),
     // Edit Sheet
     meModal: $("me-modal"),
+    editLocBtn: $("edit-loc-btn"),
+    editLocText: $("edit-loc-text"),
     editAvatarPreview: $("edit-avatar-preview"),
     editAvatarFile: $("edit-avatar-file"),
     editAvatarStrip: $("edit-avatar-strip"),
     editAlias: $("edit-alias"),
     editGenderGroup: $("edit-gender-group"),
-    editProv: $("edit-prov"),
-    editCity: $("edit-city"),
     editSelCount: $("edit-sel-count"),
     editSelectedPills: $("edit-selected-pills"),
     editDimTabs: $("edit-dim-tabs"),
@@ -784,7 +1040,7 @@
     dom.toast.textContent = text;
     dom.toast.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => dom.toast.classList.add("hidden"), 2500);
+    toastTimer = setTimeout(() => dom.toast.classList.add("hidden"), 2400);
   }
 
   function showView(v) {
@@ -794,6 +1050,139 @@
       setTimeout(() => forceGraph.resize(), 40);
     }
   }
+
+  // =========================================================================
+  // REAL GPS + IP FALLBACK + CHINESE REVERSE GEOCODING (Zero Manual Dropdowns!)
+  // =========================================================================
+  function cleanZhPlace(str) {
+    return String(str || "")
+      .replace(/(维吾尔自治区|回族自治区|壮族自治区|自治区|特别行政区|省|市)$/u, "")
+      .trim();
+  }
+
+  function updateLocationBadges() {
+    const label = state.locLabel || "自动定位中...";
+    if (dom.obLocText) dom.obLocText.textContent = label;
+    if (dom.editLocText) dom.editLocText.textContent = label;
+    if (dom.myLocBadge) {
+      dom.myLocBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${esc(label)}</span>`;
+    }
+  }
+
+  async function reverseGeocodeZh(lat, lng) {
+    try {
+      const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=zh`);
+      if (!r.ok) return "";
+      const d = await r.json();
+      const city = cleanZhPlace(d.city || d.principalSubdivision || "");
+      const district = String(d.locality || "").trim();
+      if (city && district && district !== city && !district.includes(city)) {
+        return `${city}·${district}`;
+      }
+      return city || district || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  async function fetchIpCoordsFallback() {
+    // Try ipwho.is first, then get.geojs.io
+    try {
+      const r1 = await fetch("https://ipwho.is/");
+      if (r1.ok) {
+        const d1 = await r1.json();
+        if (d1 && d1.success !== false && typeof d1.latitude === "number" && typeof d1.longitude === "number") {
+          return { lat: d1.latitude, lng: d1.longitude };
+        }
+      }
+    } catch (_) {}
+    try {
+      const r2 = await fetch("https://get.geojs.io/v1/ip/geo.json");
+      if (r2.ok) {
+        const d2 = await r2.json();
+        const lat = Number(d2.latitude);
+        const lng = Number(d2.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          return { lat, lng };
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function acquireRealLocation(manualTrigger = false) {
+    if (manualTrigger) {
+      if (dom.obLocText) dom.obLocText.textContent = "定位中...";
+      if (dom.editLocText) dom.editLocText.textContent = "定位中...";
+    }
+
+    let coords = null;
+    let source = "ip";
+
+    // 1. Prefer Browser High-Accuracy Hardware GPS / Wi-Fi Triangulation (Exact 10m-100m!)
+    if ("geolocation" in navigator) {
+      coords = await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 5500, maximumAge: manualTrigger ? 0 : 180000 }
+        );
+      });
+      if (coords) source = "gps";
+    }
+
+    // 2. Desktop / Permission-Denied Seamless IP Geolocation Fallback
+    if (!coords) {
+      coords = await fetchIpCoordsFallback();
+    }
+
+    if (!coords) {
+      if (!state.locLabel) state.locLabel = "地球漫游";
+      updateLocationBadges();
+      if (manualTrigger) toast("浏览器暂未授权精准定位，已保持当前位置");
+      return;
+    }
+
+    state.lat = Number(coords.lat.toFixed(6));
+    state.lng = Number(coords.lng.toFixed(6));
+    state.locSource = source;
+
+    const zhName = await reverseGeocodeZh(state.lat, state.lng);
+    state.locLabel = zhName || "已定位";
+    state.city = zhName.split("·")[0] || state.city || "";
+    saveLocalProfile();
+    updateLocationBadges();
+
+    // Sync updated real coordinates to live lobby immediately if already logged in
+    if (state.alias) {
+      if (state.mode === "ws") {
+        wsSend({
+          type: "register_profile",
+          uid: state.uid || undefined,
+          authToken: state.authToken || undefined,
+          alias: state.alias,
+          gender: state.gender,
+          province: state.province,
+          city: state.city,
+          lat: state.lat,
+          lng: state.lng,
+          locLabel: state.locLabel,
+          avatar: state.avatar,
+          tags: state.tags
+        });
+      } else if (state.mode === "cloud") {
+        announceCloudPresence();
+        refreshCloudLobbySnapshot();
+      }
+    }
+    if (manualTrigger) toast(`已刷新真实定位：${state.locLabel}`);
+  }
+
+  [dom.obLocBtn, dom.editLocBtn, dom.myLocBadge].forEach((btn) => {
+    if (btn) btn.addEventListener("click", () => acquireRealLocation(true));
+  });
+  updateLocationBadges();
+  acquireRealLocation(false);
 
   // =========================================================================
   // THEME ENGINE (Obsidian / Morandi / Candy / Soda / Sunset)
@@ -828,7 +1217,7 @@
   });
 
   // =========================================================================
-  // AVATAR PICKER + CUSTOM IMAGE UPLOAD (Auto-crop 128x128 WebP/JPEG DataURL)
+  // AVATAR PICKER + COMPACT CUSTOM IMAGE UPLOAD (Crisp 80x80 <= 2.4KB Base64!)
   // =========================================================================
   function renderAvatarStrip(stripEl, previewEl) {
     previewEl.src = Engine.resolveAvatarUrl(state.avatar);
@@ -839,26 +1228,45 @@
     `).join("");
   }
 
+  function compressDataUrlCompact(srcUrl, cb) {
+    const img = new Image();
+    img.onload = () => {
+      const size = 80;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      let out = c.toDataURL("image/webp", 0.68);
+      if (!out.startsWith("data:image/webp") || out.length > 2600) {
+        out = c.toDataURL("image/jpeg", 0.66);
+      }
+      if (out.length > 2800) {
+        out = c.toDataURL("image/jpeg", 0.52);
+      }
+      cb(out);
+    };
+    img.src = srcUrl;
+  }
+
   function compressUploadedAvatar(file, cb) {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const size = 128;
-        const c = document.createElement("canvas");
-        c.width = size;
-        c.height = size;
-        const ctx = c.getContext("2d");
-        const minSide = Math.min(img.width, img.height);
-        const sx = (img.width - minSide) / 2;
-        const sy = (img.height - minSide) / 2;
-        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        cb(c.toDataURL("image/jpeg", 0.84));
-      };
-      img.src = reader.result;
-    };
+    reader.onload = () => compressDataUrlCompact(reader.result, cb);
     reader.readAsDataURL(file);
+  }
+
+  // Auto-upgrade any legacy oversized >3.2KB custom avatar stored in localStorage from v7.0!
+  if (state.avatar && state.avatar.startsWith("data:image/") && state.avatar.length > 3000) {
+    compressDataUrlCompact(state.avatar, (compactUrl) => {
+      state.avatar = compactUrl;
+      localStorage.setItem(storePrefix + "avatar", compactUrl);
+      renderAvatarStrip(dom.obAvatarStrip, dom.obAvatarPreview);
+      if (dom.lobbyMyAvatar) dom.lobbyMyAvatar.src = compactUrl;
+    });
   }
 
   function bindAvatarControls(stripEl, fileInput, previewEl) {
@@ -874,34 +1282,21 @@
       compressUploadedAvatar(f, (dataUrl) => {
         state.avatar = dataUrl;
         renderAvatarStrip(stripEl, previewEl);
-        toast("头像已裁剪上传");
+        toast("头像已上传");
       });
     });
   }
 
   // =========================================================================
-  // PROVINCE & CITY CASCADE + 8-DIMENSION CAPSULE DRAWER
+  // 8-DIMENSION CAPSULE DRAWER (Distinct Underlined Tabs vs Tactile Capsules)
   // =========================================================================
-  function initLocationSelects(provEl, cityEl, initProv, initCity) {
-    provEl.innerHTML = Engine.CHINA_LOCATIONS.map((p) => `<option value="${esc(p.prov)}">${esc(p.prov)}</option>`).join("");
-    provEl.value = Engine.CHINA_LOCATIONS.some((p) => p.prov === initProv) ? initProv : "上海";
-
-    const fillCities = (wantedCity) => {
-      const found = Engine.CHINA_LOCATIONS.find((p) => p.prov === provEl.value) || Engine.CHINA_LOCATIONS[0];
-      cityEl.innerHTML = found.cities.map(([c]) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-      if (wantedCity && found.cities.some(([c]) => c === wantedCity)) cityEl.value = wantedCity;
-    };
-    fillCities(initCity);
-    provEl.onchange = () => fillCities("");
-  }
-
   function renderDimensionBuilder({ countEl, selectedEl, tabsEl, poolEl, activeDimKey }) {
     const activeDim = state[activeDimKey];
     const weights = Engine.getCapsuleWeights(state.tags);
     countEl.textContent = `${state.tags.length} / 10`;
 
     selectedEl.innerHTML = state.tags.map((t, idx) => `
-      <button type="button" class="pill selected" style="height:30px;padding:0 10px;font-size:12px;" data-remove-tag="${esc(t)}">
+      <button type="button" class="pill selected" style="height:28px;padding:0 10px;font-size:12px;" data-remove-tag="${esc(t)}">
         <span>${esc(t)}</span>
         <span class="pill-pct">${weights[idx]}%</span>
         <span style="opacity:0.65;margin-left:2px;">×</span>
@@ -918,7 +1313,7 @@
     if (activeDim === "custom") {
       poolEl.innerHTML = `
         <div class="custom-pill-form" style="width:100%;height:38px;justify-content:space-between;">
-          <input type="text" maxlength="10" placeholder="输入任何小众爱好、歌手、游戏或性格词..." style="width:100%;" data-custom-tag-inp />
+          <input type="text" maxlength="10" placeholder="输入小众爱好、歌手或性格词..." style="width:100%;" data-custom-tag-inp />
           <button type="button" data-custom-tag-btn>+</button>
         </div>
       `;
@@ -928,7 +1323,7 @@
         const idx = state.tags.indexOf(t);
         const on = idx !== -1;
         return `
-          <button type="button" class="pill ${on ? "selected" : ""}" style="height:32px;padding:0 12px;font-size:13px;" data-toggle-tag="${esc(t)}">
+          <button type="button" class="pill ${on ? "selected" : ""}" data-toggle-tag="${esc(t)}">
             <span>${esc(t)}</span>
             ${on ? `<span class="pill-pct">${weights[idx]}%</span>` : ""}
           </button>
@@ -941,7 +1336,7 @@
     cfg.selectedEl.addEventListener("click", (e) => {
       const b = e.target.closest("[data-remove-tag]");
       if (!b) return;
-      if (state.tags.length <= 2) { toast("至少保留 2 个胶囊用于计算引力距离"); return; }
+      if (state.tags.length <= 2) { toast("至少保留 2 个标签"); return; }
       sound.tick(420);
       state.tags = state.tags.filter((x) => x !== b.dataset.removeTag);
       renderDimensionBuilder(cfg);
@@ -961,7 +1356,7 @@
         if (state.tags.includes(t)) {
           if (state.tags.length > 2) state.tags = state.tags.filter((x) => x !== t);
         } else {
-          if (state.tags.length >= 10) { toast("最多选择 10 个核心胶囊"); return; }
+          if (state.tags.length >= 10) { toast("最多选 10 个标签"); return; }
           state.tags.push(t);
         }
         renderDimensionBuilder(cfg);
@@ -1005,7 +1400,6 @@
   renderAvatarStrip(dom.obAvatarStrip, dom.obAvatarPreview);
   bindAvatarControls(dom.obAvatarStrip, dom.obAvatarFile, dom.obAvatarPreview);
   bindAvatarControls(dom.editAvatarStrip, dom.editAvatarFile, dom.editAvatarPreview);
-  initLocationSelects(dom.obProv, dom.obCity, state.province, state.city);
   dom.obAlias.value = state.alias;
   renderDimensionBuilder(obBuilderCfg);
   bindDimensionBuilder(obBuilderCfg);
@@ -1033,8 +1427,8 @@
       return;
     }
     const busy = peer.presence === "in_room";
-    const locText = peer.city ? `${peer.province || ""}·${peer.city}` : "";
-    const kmText = typeof peer.geoKm === "number" ? (peer.geoKm <= 35 ? "同城" : `${peer.geoKm}km`) : "";
+    const locArea = peer.locLabel || peer.city || "";
+    const distReal = peer.geoText || (typeof peer.geoKm === "number" ? Engine.formatPhysicalDistance(peer.geoKm) : "");
     const shared = (peer.sharedTags && peer.sharedTags.length ? peer.sharedTags : (peer.tags || [])).slice(0, 3);
 
     dom.graphSelectedCard.classList.remove("hidden");
@@ -1045,10 +1439,10 @@
           <div class="person-head" style="flex-wrap:wrap;gap:6px;">
             <span class="person-name">${esc(peer.alias)}</span>
             ${peer.gender && peer.gender !== "保密" ? `<span class="person-loc">${esc(peer.gender)}</span>` : ""}
-            <span class="match-score-pill">契合 ${peer.resonanceScore || 85}% · ${peer.distance || 0.25}AU</span>
+            <span class="match-score-pill">${peer.resonanceScore || 85}%${distReal ? ` · 相距 ${esc(distReal)}` : ""}</span>
           </div>
           <div style="font-size:11px;color:var(--text-2);margin-top:3px;">
-            ${[locText, kmText, shared.map((t) => "#" + t).join(" ")].filter(Boolean).join(" · ")}
+            ${[locArea, shared.map((t) => "#" + t).join(" ")].filter(Boolean).join(" · ")}
           </div>
         </div>
       </div>
@@ -1090,10 +1484,10 @@
     const focus = shared[0] || myTags[0] || "音乐";
     const second = myTags[1] || peerTags?.[0] || "电影";
     const scripts = [
-      `[AI代聊·${myAlias}] 嗨 ${peerAlias}！引力算法算出咱俩「${focus}」超合拍，先替主人打个招呼～`,
-      `[AI代聊·${myAlias}] 真的巧！${peerAlias}，平时你是周末宅家沉浸「${focus}」，还是随时出门玩？`,
-      `[AI代聊·${myAlias}] 我家主人除了「${focus}」，权重第二高的就是「${second}」，你最近有新入坑的宝藏吗？`,
-      `[AI代聊·${myAlias}] 场子已经帮两位热好啦，真人随时敲任意键就能一秒接管自己聊～`
+      `[AI·${myAlias}] 嗨 ${peerAlias}！咱俩「${focus}」超合拍，先替主人打个招呼～`,
+      `[AI·${myAlias}] 真的巧！${peerAlias}，平时你是周末宅家玩「${focus}」，还是随时出门？`,
+      `[AI·${myAlias}] 我家主人除了「${focus}」也很迷「${second}」，你最近有新入坑的吗？`,
+      `[AI·${myAlias}] 场子帮两位热好啦，敲任意键就能一秒接管自己聊～`
     ];
     return scripts[turnIdx % scripts.length];
   }
@@ -1108,25 +1502,25 @@
       if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
       const slice = line.slice(0, i);
       dom.textarea.value = slice;
-      dom.selfHint.textContent = "AI 机器人托管中 · 按任意键亲自接管";
+      dom.selfHint.textContent = "AI 托管中 · 按任意键接管";
       sound.tick(620);
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
         t: "key", source: "ai_twin", text: slice, composing: "", mood: "normal"
       });
-      await new Promise((r) => setTimeout(r, 140));
+      await new Promise((r) => setTimeout(r, 130));
     }
 
-    await new Promise((r) => setTimeout(r, 920));
+    await new Promise((r) => setTimeout(r, 860));
     if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
 
     dom.textarea.value = "";
-    dom.selfHint.textContent = "AI 机器人托管中 · 等待对方 AI 回复";
+    dom.selfHint.textContent = "AI 托管中 · 等待回复";
     cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
       t: "flip", source: "ai_twin", text: line, nextAiTurn: turnIdx + 1, sessionId
     });
 
     if (turnIdx + 1 >= 4) {
-      stopCloudAiMode("AI 机器人已完成 4 轮暖场，麦克风交还真人");
+      stopCloudAiMode("AI 暖场完成，已交还键盘");
     }
   }
 
@@ -1147,40 +1541,111 @@
   }
 
   // =========================================================================
-  // DUAL TRANSPORT: Local WebSocket OR GitHub Pages Cloud Relay
+  // DUAL-REDUNDANT REAL-TIME CLOUD RELAY (EMQX WSS + HiveMQ WSS -> Zero Drops!)
   // =========================================================================
-  const CLOUD_LOBBY_TOPIC = "boop_v7_lobby_qingyumin_global";
-  const CLOUD_ROOM_PREFIX = "boop_v7_room_qingyumin_";
+  const CLOUD_LOBBY_TOPIC = "boop/v8/qingyumin/lobby";
+  const CLOUD_ROOM_PREFIX = "boop/v8/qingyumin/room/";
+  const WSS_BROKERS = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt",
+    "wss://test.mosquitto.org:8081"
+  ];
 
   function saveLocalProfile() {
     localStorage.setItem(storePrefix + "uid", state.uid);
     localStorage.setItem(storePrefix + "token", state.authToken);
     localStorage.setItem(storePrefix + "alias", state.alias);
     localStorage.setItem(storePrefix + "gender", state.gender);
-    localStorage.setItem(storePrefix + "province", state.province);
-    localStorage.setItem(storePrefix + "city", state.city);
+    localStorage.setItem(storePrefix + "province", state.province || "");
+    localStorage.setItem(storePrefix + "city", state.city || "");
+    if (typeof state.lat === "number") localStorage.setItem(storePrefix + "lat", String(state.lat));
+    if (typeof state.lng === "number") localStorage.setItem(storePrefix + "lng", String(state.lng));
+    localStorage.setItem(storePrefix + "loc_label", state.locLabel || "");
+    localStorage.setItem(storePrefix + "loc_source", state.locSource || "");
     localStorage.setItem(storePrefix + "avatar", state.avatar);
     localStorage.setItem(storePrefix + "tags", JSON.stringify(state.tags));
   }
 
   function myProfilePacket() {
-    // On ntfy public relay, keep avatar compact (if custom Base64 > 8KB, send preset fallback on lobby broadcast)
-    const safeCloudAvatar = state.avatar.length > 8000 ? "av_cat" : state.avatar;
+    // Custom uploaded avatars are already compressed <= 2.6KB, and MQTT WSS supports 64KB+!
+    const safeAvatar = state.avatar && state.avatar.length <= 24000 ? state.avatar : "av_cat";
     return {
       alias: state.alias,
       gender: state.gender,
       province: state.province,
       city: state.city,
-      avatar: safeCloudAvatar,
+      lat: state.lat,
+      lng: state.lng,
+      locLabel: state.locLabel,
+      avatar: safeAvatar,
       tags: state.tags
     };
   }
 
+  function ensureMqttMesh() {
+    if (state.mqttBrokers.length > 0) return;
+    WSS_BROKERS.forEach((url, idx) => {
+      const cid = `boop_${state.uid}_${idx}_${Math.random().toString(36).slice(2, 7)}`;
+      const client = new MiniMqttWss(
+        url,
+        cid,
+        (topic, rawText) => onCloudRawPacket(topic, rawText),
+        () => {
+          // Immediately announce presence when broker socket connects!
+          announceCloudPresence();
+          if (state.roomCode) sendCloudRoomJoin();
+        }
+      );
+      client.subscribe(CLOUD_LOBBY_TOPIC);
+      state.mqttBrokers.push(client);
+    });
+  }
+
+  function cloudSub(topic) {
+    ensureMqttMesh();
+    for (const c of state.mqttBrokers) c.subscribe(topic);
+  }
+
+  function cloudUnsub(topic) {
+    for (const c of state.mqttBrokers) c.unsubscribe(topic);
+  }
+
   function cloudPub(topic, obj) {
-    return fetch(`https://ntfy.sh/${topic}`, {
-      method: "POST",
-      body: JSON.stringify({ ...obj, _from: state.uid, _ts: Date.now() })
-    }).catch(() => {});
+    ensureMqttMesh();
+    const mid = `${state.uid}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const str = JSON.stringify({ ...obj, _from: state.uid, _mid: mid, _ts: Date.now() });
+    for (const c of state.mqttBrokers) {
+      c.publish(topic, str);
+    }
+  }
+
+  function onCloudRawPacket(topic, rawText) {
+    try {
+      const msg = JSON.parse(rawText);
+      if (!msg || msg._from === state.uid) return;
+      if (msg._mid) {
+        if (state.seenMsgIds.has(msg._mid)) return;
+        state.seenMsgIds.add(msg._mid);
+        if (state.seenMsgIds.size > 600) {
+          const first = state.seenMsgIds.values().next().value;
+          state.seenMsgIds.delete(first);
+        }
+      }
+      if (topic === CLOUD_LOBBY_TOPIC) {
+        handleCloudLobbyMsg(msg);
+      } else if (state.roomCode && topic === `${CLOUD_ROOM_PREFIX}${state.roomCode}`) {
+        handleCloudRoomMsg(msg);
+      }
+    } catch (_) {}
+  }
+
+  function announceCloudPresence() {
+    if (!state.alias || state.mode !== "cloud") return;
+    cloudPub(CLOUD_LOBBY_TOPIC, {
+      t: "presence",
+      ...myProfilePacket(),
+      presence: state.roomCode ? "in_room" : state.matching ? "matching" : "idle"
+    });
   }
 
   function startCloudMode() {
@@ -1190,6 +1655,7 @@
       state.authToken = "cloud_" + Math.random().toString(36).slice(2, 12);
     }
     if (!state.alias) {
+      ensureMqttMesh();
       showView(dom.vOnboard);
       return;
     }
@@ -1201,37 +1667,21 @@
     if (!state.roomCode) showView(dom.vLobby);
     renderLobby();
 
-    if (state.cloudLobbyEs) state.cloudLobbyEs.close();
-    const es = new EventSource(`https://ntfy.sh/${CLOUD_LOBBY_TOPIC}/sse?since=25s`);
-    state.cloudLobbyEs = es;
+    ensureMqttMesh();
+    announceCloudPresence();
+    // Staggered triple-announce so newly opened tabs synchronize reliably across public WSS brokers
+    setTimeout(() => announceCloudPresence(), 450);
+    setTimeout(() => announceCloudPresence(), 1400);
 
-    es.onmessage = (ev) => {
-      try {
-        const outer = JSON.parse(ev.data);
-        if (outer.event !== "message" || !outer.message) return;
-        const msg = JSON.parse(outer.message);
-        if (!msg || msg._from === state.uid) return;
-        handleCloudLobbyMsg(msg);
-      } catch (_) {}
-    };
-
-    const announce = () => {
-      cloudPub(CLOUD_LOBBY_TOPIC, {
-        t: "presence",
-        ...myProfilePacket(),
-        presence: state.roomCode ? "in_room" : state.matching ? "matching" : "idle"
-      });
-    };
-    announce();
     clearInterval(state.cloudHeartbeat);
     state.cloudHeartbeat = setInterval(() => {
       const now = Date.now();
       for (const [id, p] of state.cloudPeersMap.entries()) {
-        if (now - p.seenAt > 42000) state.cloudPeersMap.delete(id);
+        if (now - p.seenAt > 28000) state.cloudPeersMap.delete(id);
       }
       refreshCloudLobbySnapshot();
-      announce();
-    }, 14000);
+      announceCloudPresence();
+    }, 8500);
 
     if (state.pendingRoomUrl) {
       const code = state.pendingRoomUrl;
@@ -1240,24 +1690,36 @@
     }
   }
 
+  function upsertCloudPeer(msg) {
+    const prev = state.cloudPeersMap.get(msg._from);
+    state.cloudPeersMap.set(msg._from, {
+      uid: msg._from,
+      alias: msg.alias || prev?.alias || "朋友",
+      gender: msg.gender || prev?.gender || "",
+      province: msg.province || "",
+      city: msg.city || "",
+      lat: typeof msg.lat === "number" ? msg.lat : (prev?.lat ?? null),
+      lng: typeof msg.lng === "number" ? msg.lng : (prev?.lng ?? null),
+      locLabel: msg.locLabel || msg.city || prev?.locLabel || "",
+      avatar: msg.avatar || prev?.avatar || "av_astro",
+      tags: Array.isArray(msg.tags) ? msg.tags : (prev?.tags || []),
+      presence: msg.presence || "idle",
+      seenAt: Date.now()
+    });
+    return prev;
+  }
+
   function handleCloudLobbyMsg(msg) {
     if (msg.t === "presence") {
-      const prev = state.cloudPeersMap.get(msg._from);
-      state.cloudPeersMap.set(msg._from, {
-        uid: msg._from,
-        alias: msg.alias || "朋友",
-        gender: msg.gender || "",
-        province: msg.province || "",
-        city: msg.city || "",
-        avatar: msg.avatar || "av_astro",
-        tags: Array.isArray(msg.tags) ? msg.tags : [],
-        presence: msg.presence || "idle",
-        seenAt: Date.now()
-      });
+      const prev = upsertCloudPeer(msg);
       refreshCloudLobbySnapshot();
-      if (!prev) {
+      // Reply immediately if peer is new OR every time a fresh login broadcast arrives
+      if (!prev || Date.now() - (prev._lastAckAt || 0) > 6000) {
+        const entry = state.cloudPeersMap.get(msg._from);
+        if (entry) entry._lastAckAt = Date.now();
         cloudPub(CLOUD_LOBBY_TOPIC, {
-          t: "presence_ack", to: msg._from,
+          t: "presence_ack",
+          to: msg._from,
           ...myProfilePacket(),
           presence: state.roomCode ? "in_room" : state.matching ? "matching" : "idle"
         });
@@ -1265,45 +1727,56 @@
       if (state.matching && msg.presence === "matching" && !state.roomCode && state.uid < msg._from) {
         const code = "R" + Math.floor(1000 + Math.random() * 9000);
         state.matching = false;
-        dom.matchLabel.textContent = "按引力匹配";
-        cloudPub(CLOUD_LOBBY_TOPIC, { t: "match_pair", to: msg._from, roomCode: code, peerAlias: state.alias, peerAvatar: state.avatar, peerTags: state.tags });
+        dom.matchLabel.textContent = "随机噗噗";
+        const pkt = myProfilePacket();
+        cloudPub(CLOUD_LOBBY_TOPIC, {
+          t: "match_pair",
+          to: msg._from,
+          roomCode: code,
+          peerAlias: pkt.alias,
+          peerAvatar: pkt.avatar,
+          peerTags: pkt.tags
+        });
         joinCloudRoom(code, "A", msg.alias, msg.tags, msg.avatar);
       }
       return;
     }
 
-    if (msg.t === "presence_ack" && msg.to === state.uid) {
-      state.cloudPeersMap.set(msg._from, {
-        uid: msg._from,
-        alias: msg.alias || "朋友",
-        gender: msg.gender || "",
-        province: msg.province || "",
-        city: msg.city || "",
-        avatar: msg.avatar || "av_astro",
-        tags: Array.isArray(msg.tags) ? msg.tags : [],
-        presence: msg.presence || "idle",
-        seenAt: Date.now()
-      });
+    if (msg.t === "presence_ack") {
+      upsertCloudPeer(msg);
       refreshCloudLobbySnapshot();
       return;
     }
 
     if (msg.t === "match_pair" && msg.to === state.uid && !state.roomCode) {
       state.matching = false;
-      dom.matchLabel.textContent = "按引力匹配";
+      dom.matchLabel.textContent = "随机噗噗";
       joinCloudRoom(msg.roomCode, "B", msg.peerAlias, msg.peerTags, msg.peerAvatar);
       return;
     }
 
     if (msg.t === "ring" && msg.to === state.uid && !state.roomCode) {
       state.activeCallId = msg.callId;
-      state.activeCallPeer = { uid: msg._from, alias: msg.fromAlias, avatar: msg.fromAvatar, roomCode: msg.roomCode, tags: msg.fromTags || [] };
-      const res = Engine.computeSocialDistance(state, { province: msg.fromProvince, city: msg.fromCity, tags: msg.fromTags || [] });
+      state.activeCallPeer = {
+        uid: msg._from,
+        alias: msg.fromAlias,
+        avatar: msg.fromAvatar,
+        roomCode: msg.roomCode,
+        tags: msg.fromTags || []
+      };
+      const res = Engine.computeSocialDistance(state, {
+        lat: msg.fromLat,
+        lng: msg.fromLng,
+        province: msg.fromProvince,
+        city: msg.fromCity,
+        tags: msg.fromTags || []
+      });
       sound.startRing();
       showIncomingCallModal({
         alias: msg.fromAlias,
         avatar: msg.fromAvatar,
-        city: msg.fromCity ? `${msg.fromProvince || ""}·${msg.fromCity}` : "",
+        city: msg.fromLocLabel || msg.fromCity || "",
+        geoText: res.geoText,
         sharedTags: res.sharedTags,
         score: res.score,
         distance: res.distance
@@ -1322,8 +1795,13 @@
       sound.stopRing();
       dom.callModal.classList.add("hidden");
       state.activeCallId = null;
-      if (msg.accept) joinCloudRoom(msg.roomCode, "A", msg.fromAlias, msg.fromTags, msg.fromAvatar);
-      else toast("对方暂时不方便接听");
+      if (msg.accept) {
+        state.pendingOutRoomCode = "";
+        joinCloudRoom(msg.roomCode, "A", msg.fromAlias, msg.fromTags, msg.fromAvatar);
+      } else {
+        if (state.pendingOutRoomCode) { cloudUnsub(`${CLOUD_ROOM_PREFIX}${state.pendingOutRoomCode}`); state.pendingOutRoomCode = ""; }
+        toast("对方暂未接听");
+      }
     }
   }
 
@@ -1335,6 +1813,7 @@
         distance: res.distance,
         distanceLabel: res.distanceLabel,
         geoKm: res.geoKm,
+        geoText: res.geoText,
         resonanceScore: res.score,
         sharedTags: res.sharedTags
       };
@@ -1344,8 +1823,39 @@
     renderLobby();
   }
 
+  function sendCloudRoomJoin(isAck = false) {
+    if (!state.roomCode) return;
+    const pkt = myProfilePacket();
+    cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
+      t: isAck ? "join_ack" : "join",
+      alias: pkt.alias,
+      avatar: pkt.avatar,
+      tags: pkt.tags,
+      seatPref: state.seat,
+      peerSeat: state.seat
+    });
+  }
+
+  function promoteCloudPeerOnline(m) {
+    const wasOffline = !state.peerOnline;
+    state.peerOnline = true;
+    if (m.alias) state.peerAlias = m.alias;
+    else if (!state.peerAlias) state.peerAlias = "同频伙伴";
+    if (m.avatar) state.peerAvatar = m.avatar;
+    if (Array.isArray(m.tags) && m.tags.length) state.peerTags = m.tags;
+    updatePeerHeader();
+    if (wasOffline && dom.peerWordsWrap.classList.contains("muted")) {
+      sound.chime();
+      setPeerPlaceholder(`${state.peerAlias} 已在房间，直接打字`);
+    } else if (wasOffline) {
+      sound.chime();
+    }
+  }
+
   function joinCloudRoom(code, seat, knownPeerAlias = "", knownPeerTags = [], knownPeerAvatar = "av_astro") {
-    if (state.cloudRoomEs) state.cloudRoomEs.close();
+    if (state.roomCode && state.roomCode !== code) {
+      cloudUnsub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`);
+    }
     stopCloudAiMode();
     state.roomCode = code;
     state.seat = seat || "A";
@@ -1359,85 +1869,92 @@
     sound.chime();
 
     const topic = `${CLOUD_ROOM_PREFIX}${code}`;
-    const es = new EventSource(`https://ntfy.sh/${topic}/sse?since=10s`);
-    state.cloudRoomEs = es;
+    cloudSub(topic);
+    announceCloudPresence();
 
-    es.onopen = () => {
-      cloudPub(topic, { t: "join", alias: state.alias, avatar: state.avatar.length > 8000 ? "av_cat" : state.avatar, tags: state.tags, seatPref: state.seat });
-    };
+    // Send immediate join + rapid handshake retries + continuous 3.5s room heartbeat so neither side EVER gets stuck on "等待加入"!
+    sendCloudRoomJoin(false);
+    setTimeout(() => { if (state.roomCode === code) sendCloudRoomJoin(false); }, 350);
+    setTimeout(() => { if (state.roomCode === code) sendCloudRoomJoin(false); }, 1100);
 
-    es.onmessage = (ev) => {
-      try {
-        const outer = JSON.parse(ev.data);
-        if (outer.event !== "message" || !outer.message) return;
-        const m = JSON.parse(outer.message);
-        if (!m || m._from === state.uid) return;
+    clearInterval(state.cloudRoomHeartbeat);
+    state.cloudRoomHeartbeat = setInterval(() => {
+      if (!state.roomCode || state.mode !== "cloud") return;
+      const pkt = myProfilePacket();
+      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
+        t: "room_hb",
+        alias: pkt.alias,
+        avatar: pkt.avatar,
+        tags: pkt.tags,
+        seat: state.seat,
+        curText: dom.textarea.value || ""
+      });
+    }, 3500);
+  }
 
-        if (m.t === "join") {
-          if (state.seat === m.seatPref) state.seat = state.uid < m._from ? "A" : "B";
-          const first = !state.peerOnline;
-          state.peerOnline = true;
-          state.peerAlias = m.alias || "朋友";
-          state.peerAvatar = m.avatar || "av_astro";
-          state.peerTags = m.tags || [];
-          updatePeerHeader();
-          if (first) {
-            sound.chime();
-            setPeerPlaceholder(`${state.peerAlias} 已进来，直接打字`);
-            cloudPub(topic, { t: "join_ack", alias: state.alias, avatar: state.avatar.length > 8000 ? "av_cat" : state.avatar, tags: state.tags, peerSeat: state.seat });
-          }
-        } else if (m.t === "join_ack") {
-          if (m.peerSeat) state.seat = m.peerSeat === "A" ? "B" : "A";
-          state.peerOnline = true;
-          state.peerAlias = m.alias || "朋友";
-          state.peerAvatar = m.avatar || "av_astro";
-          state.peerTags = m.tags || [];
-          updatePeerHeader();
-          setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
-        } else if (m.t === "key") {
-          renderPeerLiveFrame(m);
-        } else if (m.t === "flip") {
-          onPeerFlipped(m.text);
-          if (typeof m.nextAiTurn === "number" && state.aiMutualActive && m.sessionId === state.aiSessionId) {
-            if (m.nextAiTurn >= 4) stopCloudAiMode("AI 机器人已完成 4 轮暖场，麦克风交还真人");
-            else startCloudAiBotTurn(m.nextAiTurn, m.sessionId);
-          }
-        } else if (m.t === "topic") {
-          sound.chime();
-          dom.topicPill.textContent = m.q;
-          dom.topicPill.classList.remove("hidden");
-        } else if (m.t === "ai_invite") {
-          sound.chime();
-          dom.aiInviteTitle.textContent = `${m.fromAlias || state.peerAlias || "对方"} 申请开启 AI 机器人托管`;
-          dom.aiInviteModal.classList.remove("hidden");
-        } else if (m.t === "ai_accept") {
-          sound.chime();
-          state.aiSessionId = m.sessionId;
-          setAiUiActive(true);
-          toast("对方已接受！双方 AI 机器人开始自动敲字对聊");
-          startCloudAiBotTurn(0, m.sessionId);
-        } else if (m.t === "ai_stop") {
-          stopCloudAiMode(m.reason || "已退出 AI 托管，恢复真人打字");
-        } else if (m.t === "react") {
-          fx.play(m.kind, m.mode);
-        } else if (m.t === "nudge") {
-          sound.chime();
-          dom.shell.classList.remove("shake");
-          void dom.shell.offsetWidth;
-          dom.shell.classList.add("shake");
-        } else if (m.t === "keep") {
-          state.cloudKeepPeer = true;
-          if (dom.btnKeep.classList.contains("active")) finalizeCloudBond();
-          else toast(`${state.peerAlias} 点亮了收藏`);
-        } else if (m.t === "leave") {
-          stopCloudAiMode();
-          state.peerOnline = false;
-          updatePeerHeader();
-          setPeerPlaceholder(`${state.peerAlias || "对方"} 已退出房间`);
-          toast(`${state.peerAlias || "对方"} 已退出房间`);
-        }
-      } catch (_) {}
-    };
+  function handleCloudRoomMsg(m) {
+    if (m.t === "join") {
+      if (state.seat === m.seatPref) state.seat = state.uid < m._from ? "A" : "B";
+      promoteCloudPeerOnline(m);
+      sendCloudRoomJoin(true);
+    } else if (m.t === "join_ack") {
+      if (m.peerSeat && state.seat === m.peerSeat) state.seat = state.uid < m._from ? "A" : "B";
+      promoteCloudPeerOnline(m);
+    } else if (m.t === "room_hb") {
+      if (!state.peerOnline || (m.alias && m.alias !== state.peerAlias)) {
+        promoteCloudPeerOnline(m);
+      }
+      if (m.curText && dom.peerWordsWrap.classList.contains("muted")) {
+        renderPeerLiveFrame({ text: m.curText, composing: "", source: "human" });
+      }
+    } else if (m.t === "key") {
+      if (!state.peerOnline) promoteCloudPeerOnline(m);
+      renderPeerLiveFrame(m);
+    } else if (m.t === "flip") {
+      if (!state.peerOnline) promoteCloudPeerOnline(m);
+      onPeerFlipped(m.text);
+      if (typeof m.nextAiTurn === "number" && state.aiMutualActive && m.sessionId === state.aiSessionId) {
+        if (m.nextAiTurn >= 4) stopCloudAiMode("AI 暖场完成，已交还键盘");
+        else startCloudAiBotTurn(m.nextAiTurn, m.sessionId);
+      }
+    } else if (m.t === "topic") {
+      if (!state.peerOnline) promoteCloudPeerOnline(m);
+      sound.chime();
+      dom.topicPill.textContent = m.q;
+      dom.topicPill.classList.remove("hidden");
+    } else if (m.t === "ai_invite") {
+      if (!state.peerOnline) promoteCloudPeerOnline(m);
+      sound.chime();
+      dom.aiInviteTitle.textContent = `${m.fromAlias || state.peerAlias || "对方"} 邀请开启 AI 托管`;
+      dom.aiInviteModal.classList.remove("hidden");
+    } else if (m.t === "ai_accept") {
+      sound.chime();
+      state.aiSessionId = m.sessionId;
+      setAiUiActive(true);
+      toast("双方 AI 开始自动对聊");
+      startCloudAiBotTurn(0, m.sessionId);
+    } else if (m.t === "ai_stop") {
+      stopCloudAiMode(m.reason || "已退出 AI 托管");
+    } else if (m.t === "react") {
+      if (!state.peerOnline) promoteCloudPeerOnline(m);
+      fx.play(m.kind, m.mode);
+    } else if (m.t === "nudge") {
+      if (!state.peerOnline) promoteCloudPeerOnline(m);
+      sound.chime();
+      dom.shell.classList.remove("shake");
+      void dom.shell.offsetWidth;
+      dom.shell.classList.add("shake");
+    } else if (m.t === "keep") {
+      state.cloudKeepPeer = true;
+      if (dom.btnKeep.classList.contains("active")) finalizeCloudBond();
+      else toast(`${state.peerAlias || "对方"} 点亮了收藏`);
+    } else if (m.t === "leave") {
+      stopCloudAiMode();
+      state.peerOnline = false;
+      updatePeerHeader();
+      setPeerPlaceholder(`${state.peerAlias || "对方"} 已离开房间`);
+      toast(`${state.peerAlias || "对方"} 已离开房间`);
+    }
   }
 
   function finalizeCloudBond() {
@@ -1518,11 +2035,30 @@
         state.authToken = u.authToken;
         state.alias = u.alias;
         if (u.gender) state.gender = u.gender;
-        if (u.province) state.province = u.province;
-        if (u.city) state.city = u.city;
+        if (typeof u.lat === "number" && state.lat === null) state.lat = u.lat;
+        if (typeof u.lng === "number" && state.lng === null) state.lng = u.lng;
+        if (u.locLabel && !state.locLabel) state.locLabel = u.locLabel;
         if (u.avatar) state.avatar = u.avatar;
         if (Array.isArray(u.tags) && u.tags.length) state.tags = u.tags;
         saveLocalProfile();
+        updateLocationBadges();
+        // If browser already acquired fresher GPS coordinates than DB, push them seamlessly
+        if (typeof state.lat === "number" && state.lat !== u.lat) {
+          wsSend({
+            type: "register_profile",
+            uid: state.uid,
+            authToken: state.authToken,
+            alias: state.alias,
+            gender: state.gender,
+            province: state.province,
+            city: state.city,
+            lat: state.lat,
+            lng: state.lng,
+            locLabel: state.locLabel,
+            avatar: state.avatar,
+            tags: state.tags
+          });
+        }
         if (!state.roomCode) showView(dom.vLobby);
         renderLobby();
         if (state.pendingRoomUrl) {
@@ -1543,8 +2079,8 @@
       case "outgoing_call":
         state.activeCallId = msg.callId;
         dom.callAvatar.src = Engine.resolveAvatarUrl(state.avatar);
-        dom.callTitle.textContent = `正在噗噗呼叫 ${msg.targetAlias}`;
-        dom.callSub.textContent = "等待对方接通实时气泡...";
+        dom.callTitle.textContent = `呼叫 ${msg.targetAlias}`;
+        dom.callSub.textContent = "等待对方接通...";
         dom.callTags.innerHTML = "";
         dom.callInBtns.classList.add("hidden");
         dom.callOutBtns.classList.remove("hidden");
@@ -1558,6 +2094,7 @@
           alias: msg.fromAlias,
           avatar: msg.fromAvatar,
           city: msg.fromCity,
+          geoText: msg.geoText,
           sharedTags: msg.sharedTags || [],
           score: msg.resonanceScore,
           distance: msg.distance
@@ -1574,12 +2111,12 @@
 
       case "matching_radar":
         state.matching = true;
-        dom.matchLabel.textContent = "引力雷达搜索中 · 点击取消";
+        dom.matchLabel.textContent = "匹配中 · 点击取消";
         break;
 
       case "match_cancelled":
         state.matching = false;
-        dom.matchLabel.textContent = "按引力匹配";
+        dom.matchLabel.textContent = "随机噗噗";
         break;
 
       case "room_joined": {
@@ -1587,7 +2124,7 @@
         dom.callModal.classList.add("hidden");
         dom.aiInviteModal.classList.add("hidden");
         state.matching = false;
-        dom.matchLabel.textContent = "按引力匹配";
+        dom.matchLabel.textContent = "随机噗噗";
 
         state.roomCode = msg.roomCode;
         state.seat = msg.seat;
@@ -1618,17 +2155,17 @@
         updatePeerHeader();
         if (state.peerOnline && msg.event === "joined") {
           sound.chime();
-          setPeerPlaceholder(`${state.peerAlias} 已进来，直接打字`);
+          setPeerPlaceholder(`${state.peerAlias} 已在房间，直接打字`);
         } else if (!state.peerOnline) {
           setAiUiActive(false);
-          setPeerPlaceholder("对方已退出房间");
+          setPeerPlaceholder("对方已离开房间");
         }
         break;
       }
 
       case "ai_invite":
         sound.chime();
-        dom.aiInviteTitle.textContent = `${msg.fromAlias || "对方"} 申请开启 AI 机器人托管`;
+        dom.aiInviteTitle.textContent = `${msg.fromAlias || "对方"} 邀请开启 AI 托管`;
         dom.aiInviteModal.classList.remove("hidden");
         break;
 
@@ -1645,10 +2182,15 @@
         if (msg.seat === state.seat) {
           if (msg.source === "ai_twin") {
             dom.textarea.value = msg.text;
-            dom.selfHint.textContent = "AI 机器人托管中 · 按任意键亲自接管";
+            dom.selfHint.textContent = "AI 托管中 · 按任意键接管";
             sound.tick(640);
           }
         } else {
+          if (!state.peerOnline) {
+            state.peerOnline = true;
+            if (msg.alias) state.peerAlias = msg.alias;
+            updatePeerHeader();
+          }
           renderPeerLiveFrame(msg);
         }
         break;
@@ -1656,7 +2198,7 @@
       case "bubble_flipped":
         if (msg.seat === state.seat && msg.source === "ai_twin") {
           dom.textarea.value = "";
-          dom.selfHint.textContent = state.aiMutualActive ? "AI 机器人托管中" : "0 / 160";
+          dom.selfHint.textContent = state.aiMutualActive ? "AI 托管中" : "0 / 160";
         } else if (msg.seat !== state.seat) {
           onPeerFlipped(msg.spark?.text);
         }
@@ -1687,7 +2229,7 @@
           toast(`已互存常聊 #${msg.permanentPin}`);
         } else if (msg.fromSeat === state.seat) {
           dom.btnKeep.classList.add("active");
-          toast("已点亮，等对方点亮即互存");
+          toast("已点亮收藏，等对方点亮");
         } else {
           toast(`${msg.fromAlias} 点亮了收藏`);
         }
@@ -1702,10 +2244,10 @@
   // =========================================================================
   // UI RENDERING (Lobby Network + List + Room)
   // =========================================================================
-  function showIncomingCallModal({ alias, avatar, city, sharedTags, score, distance }) {
+  function showIncomingCallModal({ alias, avatar, city, geoText, sharedTags, score }) {
     dom.callAvatar.src = Engine.resolveAvatarUrl(avatar || "av_astro");
     dom.callTitle.textContent = `${alias} 噗噗了你`;
-    const meta = [city, score ? `契合 ${score}%` : "", distance ? `距离 ${distance} AU` : ""].filter(Boolean).join(" · ");
+    const meta = [city, geoText ? `相距 ${geoText}` : "", score ? `契合 ${score}%` : ""].filter(Boolean).join(" · ");
     dom.callSub.textContent = meta;
     dom.callTags.innerHTML = (sharedTags || []).slice(0, 4).map((t) => `<span class="mini-cap match">#${esc(t)}</span>`).join("");
     dom.callOutBtns.classList.add("hidden");
@@ -1717,7 +2259,7 @@
     dom.onlineLabel.textContent = `${state.onlineTotal} 在线`;
     dom.lobbyMyAvatar.src = Engine.resolveAvatarUrl(state.avatar);
     dom.myNamePill.textContent = state.alias || "我";
-    dom.myLocBadge.textContent = state.city ? `${state.province} · ${state.city}` : "";
+    updateLocationBadges();
 
     const myWeights = Engine.getCapsuleWeights(state.tags);
     const myWeightMap = new Map(state.tags.map((t, i) => [t, myWeights[i]]));
@@ -1732,34 +2274,43 @@
       `)
     ].join("");
 
-    // Enrich peers with local distance fallback if needed
+    // Always compute exact local GPS distance if coordinates available
     const enrichedPeers = state.peers.map((p) => {
-      if (typeof p.distance === "number") return p;
       const res = Engine.computeSocialDistance(state, p);
-      return { ...p, distance: res.distance, distanceLabel: res.distanceLabel, geoKm: res.geoKm, resonanceScore: res.score, sharedTags: res.sharedTags };
-    });
+      return {
+        ...p,
+        distance: typeof p.distance === "number" ? p.distance : res.distance,
+        distanceLabel: p.distanceLabel || res.distanceLabel,
+        geoKm: res.geoKm !== null ? res.geoKm : p.geoKm,
+        geoText: res.geoText || p.geoText || "",
+        resonanceScore: p.resonanceScore || res.score,
+        sharedTags: p.sharedTags || res.sharedTags
+      };
+    }).sort((a, b) => a.distance - b.distance);
 
     const visiblePeers = state.filterTag
       ? enrichedPeers.filter((p) => (p.tags || []).includes(state.filterTag))
       : enrichedPeers;
 
-    // 1. Update Dynamic Force-Directed Network Graph
+    // 1. Update Scalable Orbiting Star Graph (Top-10 Avatars + 11+ Star Dots)
     forceGraph.syncPeers(state, visiblePeers);
 
     // 2. Update Clean Card List
     if (visiblePeers.length === 0) {
       dom.peopleList.innerHTML = `
         <div class="solo-card">
-          <h2>还没有其他人在当前筛选</h2>
-          <p>把链接发给朋友，选好胶囊即可在引力星图看到彼此距离</p>
-          <button type="button" class="btn-ghost" id="btn-copy-lobby-link">复制链接发给朋友</button>
+          <h2>暂无在线伙伴</h2>
+          <p>分享链接邀朋友一起进来</p>
+          <button type="button" class="btn-ghost" id="btn-copy-lobby-link">复制邀请链接</button>
         </div>
       `;
     } else {
       dom.peopleList.innerHTML = visiblePeers.map((p) => {
         const busy = p.presence === "in_room";
         const peerWeights = Engine.getCapsuleWeights(p.tags || []);
-        const locStr = [p.gender && p.gender !== "保密" ? p.gender : "", p.city ? `${p.province || ""}·${p.city}` : "", typeof p.geoKm === "number" ? (p.geoKm <= 35 ? "同城" : `${p.geoKm}km`) : ""].filter(Boolean).join(" · ");
+        const locArea = p.locLabel || p.city || "";
+        const distStr = p.geoText ? `相距 ${p.geoText}` : "";
+        const locStr = [p.gender && p.gender !== "保密" ? p.gender : "", locArea, distStr].filter(Boolean).join(" · ");
         const caps = (p.tags || []).slice(0, 5).map((t, idx) => {
           const hit = state.tags.includes(t);
           return `<span class="mini-cap ${hit ? "match" : ""}">${esc(t)} ${peerWeights[idx] || ""}%</span>`;
@@ -1772,7 +2323,7 @@
                 <div class="person-head" style="flex-wrap:wrap;">
                   <span class="dot ${busy ? "off" : ""}"></span>
                   <span class="person-name">${esc(p.alias)}</span>
-                  <span class="match-score-pill">契合 ${p.resonanceScore}% · ${p.distance}AU</span>
+                  <span class="match-score-pill">契合 ${p.resonanceScore}%</span>
                 </div>
                 ${locStr ? `<div class="person-loc">${esc(locStr)}</div>` : ""}
                 <div class="person-pills">${caps}</div>
@@ -1813,7 +2364,7 @@
     dom.selfHint.textContent = "0 / 160";
     updatePeerHeader();
     if (state.peerOnline) setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
-    else setPeerPlaceholder(`点上方 #${state.roomCode} 复制链接邀朋友进来`);
+    else setPeerPlaceholder(`点上方 #${state.roomCode} 复制链接邀朋友`);
     setTimeout(() => dom.textarea.focus(), 80);
   }
 
@@ -1871,7 +2422,7 @@
   }
 
   // =========================================================================
-  // INTERACTIONS (Profile Submit, Boop Ringing, Reactions, AI Handover, Exit)
+  // INTERACTIONS (Profile Submit, Boop Ringing, Pop-Zoom Reactions, Exit)
   // =========================================================================
   dom.obForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1879,8 +2430,6 @@
     if (!alias) return;
     sound.ensure();
     state.alias = alias;
-    state.province = dom.obProv.value;
-    state.city = dom.obCity.value;
     saveLocalProfile();
 
     if (state.mode === "ws") {
@@ -1892,6 +2441,9 @@
         gender: state.gender,
         province: state.province,
         city: state.city,
+        lat: state.lat,
+        lng: state.lng,
+        locLabel: state.locLabel,
         avatar: state.avatar,
         tags: state.tags
       });
@@ -1908,12 +2460,11 @@
     renderLobby();
   });
 
-  // Delegated Boop Call Handler (works from BOTH Force Graph selected card AND List rows!)
   dom.vLobby.addEventListener("click", (e) => {
     const copyBtn = e.target.closest("#btn-copy-lobby-link");
     if (copyBtn) {
       navigator.clipboard?.writeText(state.shareUrl).catch(() => {});
-      toast("已复制链接，快发给朋友进来测引力距离");
+      toast("已复制链接");
       return;
     }
 
@@ -1928,18 +2479,29 @@
         if (!peer) return;
         const callId = "c_" + Math.random().toString(36).slice(2, 9);
         const roomCode = "R" + Math.floor(1000 + Math.random() * 9000);
+        const pkt = myProfilePacket();
         state.activeCallId = callId;
+        state.pendingOutRoomCode = roomCode;
+        // Pre-subscribe to room topic immediately so zero early keystrokes from callee are missed!
+        cloudSub(`${CLOUD_ROOM_PREFIX}${roomCode}`);
         dom.callAvatar.src = Engine.resolveAvatarUrl(peer.avatar);
-        dom.callTitle.textContent = `正在噗噗呼叫 ${peer.alias}`;
+        dom.callTitle.textContent = `呼叫 ${peer.alias}`;
         dom.callSub.textContent = "等待对方接通...";
         dom.callTags.innerHTML = "";
         dom.callInBtns.classList.add("hidden");
         dom.callOutBtns.classList.remove("hidden");
         dom.callModal.classList.remove("hidden");
         cloudPub(CLOUD_LOBBY_TOPIC, {
-          t: "ring", to: targetUid, callId, roomCode,
-          fromAlias: state.alias, fromAvatar: state.avatar.length > 8000 ? "av_cat" : state.avatar,
-          fromProvince: state.province, fromCity: state.city, fromTags: state.tags
+          t: "ring",
+          to: targetUid,
+          callId,
+          roomCode,
+          fromAlias: pkt.alias,
+          fromAvatar: pkt.avatar,
+          fromLat: pkt.lat,
+          fromLng: pkt.lng,
+          fromLocLabel: pkt.locLabel,
+          fromTags: pkt.tags
         });
       }
       return;
@@ -1959,9 +2521,15 @@
     if (state.mode === "ws") {
       if (state.activeCallId) wsSend({ type: "respond_call", callId: state.activeCallId, accept: true });
     } else if (state.activeCallPeer) {
+      const pkt = myProfilePacket();
       cloudPub(CLOUD_LOBBY_TOPIC, {
-        t: "ring_resp", callId: state.activeCallId, accept: true, roomCode: state.activeCallPeer.roomCode,
-        fromAlias: state.alias, fromAvatar: state.avatar.length > 8000 ? "av_cat" : state.avatar, fromTags: state.tags
+        t: "ring_resp",
+        callId: state.activeCallId,
+        accept: true,
+        roomCode: state.activeCallPeer.roomCode,
+        fromAlias: pkt.alias,
+        fromAvatar: pkt.avatar,
+        fromTags: pkt.tags
       });
       joinCloudRoom(state.activeCallPeer.roomCode, "B", state.activeCallPeer.alias, state.activeCallPeer.tags, state.activeCallPeer.avatar);
     }
@@ -1995,8 +2563,8 @@
       wsSend({ type: state.matching ? "cancel_match" : "match_stranger", focusTag: state.filterTag || null });
     } else {
       state.matching = !state.matching;
-      dom.matchLabel.textContent = state.matching ? "引力雷达搜索中 · 点击取消" : "按引力匹配";
-      cloudPub(CLOUD_LOBBY_TOPIC, { t: "presence", ...myProfilePacket(), presence: state.matching ? "matching" : "idle" });
+      dom.matchLabel.textContent = state.matching ? "匹配中 · 点击取消" : "随机噗噗";
+      announceCloudPresence();
     }
   });
 
@@ -2007,7 +2575,7 @@
     dom.editGenderGroup.querySelectorAll(".gender-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.editGender === state.gender);
     });
-    initLocationSelects(dom.editProv, dom.editCity, state.province, state.city);
+    updateLocationBadges();
     renderDimensionBuilder(editBuilderCfg);
     dom.meModal.classList.remove("hidden");
   });
@@ -2016,20 +2584,28 @@
     const a = dom.editAlias.value.trim();
     if (!a) return;
     state.alias = a;
-    state.province = dom.editProv.value;
-    state.city = dom.editCity.value;
     saveLocalProfile();
     dom.meModal.classList.add("hidden");
     if (state.mode === "ws") {
       wsSend({
         type: "register_profile",
-        uid: state.uid, authToken: state.authToken,
-        alias: state.alias, gender: state.gender, province: state.province, city: state.city, avatar: state.avatar, tags: state.tags
+        uid: state.uid,
+        authToken: state.authToken,
+        alias: state.alias,
+        gender: state.gender,
+        province: state.province,
+        city: state.city,
+        lat: state.lat,
+        lng: state.lng,
+        locLabel: state.locLabel,
+        avatar: state.avatar,
+        tags: state.tags
       });
     } else {
-      completeCloudLogin();
+      announceCloudPresence();
+      refreshCloudLobbySnapshot();
     }
-    toast("引力名片已更新，距离星图已重算");
+    toast("名片已保存");
   });
 
   // Private Room Sheet
@@ -2060,11 +2636,11 @@
     toast(`已复制房间链接 #${state.roomCode}`);
   });
 
-  // Human Live Keystroke Streaming
+  // Human Live Keystroke Streaming (Ultra-low 45ms throttle over WSS!)
   function pushLiveFrame(isBack = false) {
     if (state.mode === "cloud" && state.aiMutualActive) {
-      stopCloudAiMode("你已亲自接管键盘");
-      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 已亲自敲键盘接管聊天` });
+      stopCloudAiMode("你已接管键盘");
+      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 已亲自接管聊天` });
     }
     const raw = dom.textarea.value;
     let text = raw;
@@ -2078,13 +2654,29 @@
     if (state.mode === "ws") {
       wsSend({ type: "live_keystroke", source: "human", text, composing, isBackspace: isBack, mood: state.mood });
     } else if (state.roomCode) {
-      state.cloudPendingFrame = { t: "key", source: "human", text, composing, isBackspace: isBack, mood: state.mood };
+      state.cloudPendingFrame = {
+        t: "key",
+        alias: state.alias,
+        source: "human",
+        text,
+        composing,
+        isBackspace: isBack,
+        mood: state.mood
+      };
       if (!state.cloudKeystrokeTimer) {
         state.cloudKeystrokeTimer = setTimeout(() => {
           const f = state.cloudPendingFrame;
           state.cloudKeystrokeTimer = null;
-          if (f) cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, f);
-        }, 110);
+          if (f && state.roomCode) {
+            cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, f);
+            // Echo once after 180ms if still the latest frame so a newly-subscribing peer catches the first word immediately
+            setTimeout(() => {
+              if (state.roomCode && state.cloudPendingFrame === f) {
+                cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, f);
+              }
+            }, 180);
+          }
+        }, 45);
       }
     }
     state.lastVal = raw;
@@ -2112,7 +2704,7 @@
     if (!line) { dom.textarea.focus(); return; }
     sound.chime();
     if (state.mode === "ws") wsSend({ type: "flip_bubble", text: line });
-    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "flip", source: "human", text: line });
+    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "flip", alias: state.alias, source: "human", text: line });
     dom.textarea.value = "";
     state.lastVal = "";
     dom.selfHint.textContent = "0 / 160";
@@ -2153,7 +2745,7 @@
   dom.btnAi.addEventListener("click", () => {
     sound.ensure();
     if (!state.peerOnline) {
-      toast("等对方进入房间后即可开启双方 AI 托管");
+      toast("等对方进入房间即可开启 AI 托管");
       return;
     }
     if (state.mode === "ws") {
@@ -2161,12 +2753,12 @@
       wsSend({ type: "toggle_ai_copilot", enable: wantEnable });
     } else {
       if (state.aiMutualActive || state.aiMyConsent) {
-        stopCloudAiMode("已停止 AI 机器人托管");
-        cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 关闭了 AI 机器人托管` });
+        stopCloudAiMode("已停止 AI 托管");
+        cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 关闭了 AI 托管` });
       } else {
         state.aiMyConsent = true;
         setAiUiActive(false);
-        toast("已发送托管邀请，等待对方点击「接受托管」");
+        toast("已邀请对方开启 AI 托管");
         cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_invite", fromAlias: state.alias });
       }
     }
@@ -2183,7 +2775,7 @@
       state.aiMyConsent = true;
       setAiUiActive(true);
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_accept", sessionId: sid });
-      toast("已开启！双方 AI 机器人开始自动托管对聊");
+      toast("双方 AI 开始自动对聊");
       startCloudAiBotTurn(0, sid);
     }
   });
@@ -2191,26 +2783,26 @@
   dom.btnAiDecline.addEventListener("click", () => {
     dom.aiInviteModal.classList.add("hidden");
     if (state.mode === "ws") wsSend({ type: "respond_ai_copilot", accept: false });
-    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 选择亲自打字交流` });
+    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_stop", reason: `${state.alias} 选择亲自打字` });
   });
 
   dom.btnNudge.addEventListener("click", () => {
     sound.chime();
     if (state.mode === "ws") wsSend({ type: "pulse_knock" });
-    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "nudge" });
+    else cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "nudge", alias: state.alias });
   });
 
-  // Shared Reactions: Gentle Float vs Full-Screen Firework/Bomb!
+  // Shared Reactions: Pop-Zoom Stickers vs Full-Screen Firework/Bomb!
   dom.reactionTray.addEventListener("click", (e) => {
     const chip = e.target.closest("[data-kind]");
     if (!chip) return;
     const kind = chip.dataset.kind;
-    const mode = chip.dataset.mode || "float";
+    const mode = chip.dataset.mode || "pop";
     if (state.mode === "ws") {
       wsSend({ type: "reaction_wave", kind, mode, xRatio: 0.5 });
     } else {
       fx.play(kind, mode);
-      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "react", kind, mode });
+      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "react", alias: state.alias, kind, mode });
     }
   });
 
@@ -2220,25 +2812,31 @@
       dom.btnKeep.classList.add("active");
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "keep", alias: state.alias });
       if (state.cloudKeepPeer) finalizeCloudBond();
-      else toast("已点亮，等对方点亮即互存");
+      else toast("已点亮收藏，等对方点亮");
     }
   });
 
   // Explicit Exit Room Button
   dom.btnLeave.addEventListener("click", () => {
     stopCloudAiMode();
+    clearInterval(state.cloudRoomHeartbeat);
+    fx.clear();
     if (state.mode === "ws") {
       wsSend({ type: "leave_room" });
     } else {
-      if (state.roomCode) cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "leave" });
-      if (state.cloudRoomEs) { state.cloudRoomEs.close(); state.cloudRoomEs = null; }
-      cloudPub(CLOUD_LOBBY_TOPIC, { t: "presence", ...myProfilePacket(), presence: "idle" });
+      if (state.roomCode) {
+        const oldTopic = `${CLOUD_ROOM_PREFIX}${state.roomCode}`;
+        cloudPub(oldTopic, { t: "leave", alias: state.alias });
+        setTimeout(() => cloudUnsub(oldTopic), 250);
+      }
+      state.roomCode = "";
+      state.peerOnline = false;
+      announceCloudPresence();
     }
     state.roomCode = "";
     state.peerOnline = false;
     showView(dom.vLobby);
     renderLobby();
-    toast("已退出房间");
   });
 
   bootTransport();
