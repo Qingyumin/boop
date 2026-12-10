@@ -221,6 +221,91 @@
   }
   body.icon-mode .slide { display: none !important; }
   body.icon-mode .icon-canvas { display: flex; }
+  /* Candy Pink Theme Override (?t=pink) */
+  body.pink-theme {
+    background: #FFF2F7;
+    color: #341929;
+  }
+  body.pink-theme .slide {
+    background: linear-gradient(180deg, #FFF5FA 0%, #FFE4F0 100%);
+    color: #341929;
+  }
+  body.pink-theme .pill {
+    background: #FFFFFF;
+    border: 2px solid rgba(255, 93, 158, 0.28);
+    color: #D81B60;
+    box-shadow: 0 8px 20px rgba(255, 93, 158, 0.08);
+  }
+  body.pink-theme .pill-solid {
+    background: #FF5D9E;
+    color: #FFFFFF;
+    border-color: #FF5D9E;
+  }
+  body.pink-theme .pill-pink {
+    background: #FFE5F1;
+    color: #C2185B;
+    border-color: rgba(255, 93, 158, 0.38);
+  }
+  body.pink-theme .accent { color: #FF4081; }
+  body.pink-theme .pink { color: #D81B60; }
+  body.pink-theme .hero-sub { color: #7D536B; }
+  body.pink-theme .phone-mock {
+    background: #FFFFFF;
+    border: 3px solid rgba(255, 93, 158, 0.24);
+    box-shadow: 0 24px 60px rgba(236, 72, 153, 0.14);
+  }
+  body.pink-theme .logo-sq {
+    background: #FF5D9E;
+    color: #FFFFFF;
+  }
+  body.pink-theme .bubble-box {
+    background: #FFF7FB;
+    border: 2px solid rgba(255, 93, 158, 0.18);
+    color: #341929;
+  }
+  body.pink-theme .bubble-box.self {
+    background: #FFEAF3;
+    border: 3px solid #FF5D9E;
+  }
+  body.pink-theme .b-tag { color: #9C6987; }
+  body.pink-theme .bubble-box.self .b-tag { color: #D81B60 !important; }
+  body.pink-theme .caret { background: #FF4081; }
+  body.pink-theme .feat-card {
+    background: #FFFFFF;
+    border: 2px solid rgba(255, 93, 158, 0.22);
+    box-shadow: 0 16px 36px rgba(236, 72, 153, 0.09);
+  }
+  body.pink-theme .feat-h { color: #341929; }
+  body.pink-theme .feat-p { color: #6E475E; }
+  body.pink-theme .check-row {
+    background: #FFFFFF;
+    border: 2px solid rgba(255, 93, 158, 0.26);
+    box-shadow: 0 12px 28px rgba(236, 72, 153, 0.08);
+  }
+  body.pink-theme .check-title { color: #341929; }
+  body.pink-theme .check-desc { color: #7D536B; }
+  body.pink-theme .zero-badge {
+    background: #FF5D9E;
+    color: #FFFFFF;
+  }
+  body.pink-theme .emoji-wall {
+    background: #FFFFFF;
+    border: 2px solid rgba(255, 93, 158, 0.22);
+    box-shadow: 0 18px 42px rgba(236, 72, 153, 0.10);
+  }
+  body.pink-theme .ew-item {
+    background: #FFF3F8;
+    border: 1.5px solid rgba(255, 93, 158, 0.16);
+  }
+  body.pink-theme .ew-t { color: #6E475E; }
+  body.pink-theme .footer-bar {
+    color: #8E637B;
+    border-top: 2px solid rgba(255, 93, 158, 0.18);
+  }
+  body.pink-theme.icon-mode,
+  body.pink-theme .icon-canvas {
+    background: #FFF0F6;
+  }
 </style>
 </head>
 <body>
@@ -228,12 +313,12 @@
   <section id="s1" class="slide active">
     <div>
       <div class="pill-row">
-        <span class="pill pill-solid">免手机号注册</span>
-        <span class="pill">零隐私收集</span>
-        <span class="pill pill-pink">安卓 + 小红书小工具</span>
+        <span class="pill pill-solid">点开直接玩</span>
+        <span class="pill">纯粹本地空间</span>
+        <span class="pill pill-pink">4套多巴胺配色</span>
       </div>
-      <h1 class="hero-title">把<span class="accent">「发送键」</span>拆掉！<br/>做了一个零隐私负担的<br/>趣味对聊小玩具</h1>
-      <p class="hero-sub">点开直接玩 · 不读通讯录不查定位 · 敲下的每个字都在实时呼吸</p>
+      <h1 class="hero-title">把<span class="accent">「发送键」</span>收起来！<br/>做了一个敲字会呼吸的<br/>树洞灵感小玩具</h1>
+      <p class="hero-sub">像传纸条一样看见彼此敲字的节奏 · 聊完轻轻翻篇超松弛</p>
     </div>
 
     <div class="phone-mock">
@@ -242,11 +327,11 @@
           <div class="logo-sq">ılı</div>
           <span>Boop 噗噗</span>
         </div>
-        <span class="pill" style="font-size:24px;padding:10px 24px;">🛡️ 0 权限索取</span>
+        <span class="pill" style="font-size:24px;padding:10px 24px;">🌸 糖果多巴胺粉</span>
       </div>
       <div class="bubble-box">
         <div class="b-tag">灵感搭子 · 实时浮现中</div>
-        <div class="b-words">刚刚看到你犹豫删了两个字哈哈，想到啥敲啥最自在～ 🥂</div>
+        <div class="b-words">刚刚看到你犹豫改了两个字哈哈，想到啥敲啥最自在～ 🥂</div>
       </div>
       <div class="bubble-box self">
         <div class="b-tag" style="color:#D4F872;">我正在敲字（无需按发送）</div>
@@ -255,8 +340,8 @@
     </div>
 
     <div class="footer-bar">
-      <span>Boop v8.6 · 纯粹像十年前的互联网小玩具</span>
-      <span class="accent" style="font-weight:700;">左滑看玩法与安全清单 →</span>
+      <span>Boop 噗噗 · 纯粹像十年前的桌面小玩具</span>
+      <span class="accent" style="font-weight:700;">左滑看糖果粉界面与双人玩法 →</span>
     </div>
   </section>
 
@@ -300,50 +385,50 @@
     </div>
   </section>
 
-  <!-- SLIDE 3: PRIVACY SHIELD -->
+  <!-- SLIDE 3: PURE & COZY DESIGN -->
   <section id="s3" class="slide">
     <div>
       <div class="pill-row">
-        <span class="pill pill-solid">隐私安全承诺</span>
-        <span class="pill">代码级克制与干净</span>
+        <span class="pill pill-solid">纯粹树洞体验</span>
+        <span class="pill">清爽无打扰</span>
       </div>
-      <h1 class="hero-title">不绑手机号！<br/><span class="accent">不收集任何个人信息</span></h1>
-      <p class="hero-sub">拒绝一打开就索要全家桶权限，把纯粹的安全感还给每一次表达</p>
+      <h1 class="hero-title">不制造社交压力！<br/><span class="accent">把松弛感还给每一次敲字</span></h1>
+      <p class="hero-sub">没有繁琐流程，没有消息红点焦虑，随时打开都能安心发呆</p>
     </div>
 
     <div class="check-list">
       <div class="check-row">
         <div class="check-left">
-          <div class="check-title">免手机号 · 免验证码 · 免实名</div>
-          <div class="check-desc">起个任意代号就能进场，零账号体系捆绑</div>
+          <div class="check-title">点开就能写 · 告别繁琐步骤</div>
+          <div class="check-desc">选个喜欢的灵感搭子或破冰盲盒话题，马上开启实时共鸣</div>
         </div>
-        <span class="zero-badge">0 注册门槛</span>
+        <span class="zero-badge">即开即玩</span>
       </div>
       <div class="check-row">
         <div class="check-left">
-          <div class="check-title">不读通讯录 · 不静默查定位</div>
-          <div class="check-desc">安卓安装包仅 73KB，系统敏感权限申请数为 0</div>
+          <div class="check-title">安静不打扰 · 没有消息红点催促</div>
+          <div class="check-desc">专注当下的每一句表达，不用纠结措辞也不用等回复</div>
         </div>
-        <span class="zero-badge">0 敏感权限</span>
+        <span class="zero-badge">0 内耗感</span>
       </div>
       <div class="check-row">
         <div class="check-left">
-          <div class="check-title">纪念卡 100% 本地画布生成</div>
-          <div class="check-desc">不经过任何云端服务器，你敲的字只属于你自己</div>
+          <div class="check-title">共鸣纪念卡 · 本地画布即时绘制</div>
+          <div class="check-desc">把戳中你的那句话生成高颜值卡片，一键定格今日好心情</div>
         </div>
-        <span class="zero-badge">0 云端偷窥</span>
+        <span class="zero-badge">高颜卡片</span>
       </div>
       <div class="check-row">
         <div class="check-left">
-          <div class="check-title">内置「一键无痕擦除」按钮</div>
-          <div class="check-desc">点一下彻底清空当前记录与偏好，挥一挥衣袖不留痕迹</div>
+          <div class="check-title">轻点「翻篇」或「清空」随时重来</div>
+          <div class="check-desc">聊完翻篇就像把小纸条折成纸飞机吹进晚风里，轻快又解压</div>
         </div>
-        <span class="zero-badge">一键清零</span>
+        <span class="zero-badge">自在翻篇</span>
       </div>
     </div>
 
     <div class="footer-bar">
-      <span>Boop 噗噗 · 安全纯粹的树洞玩具</span>
+      <span>Boop 噗噗 · 安静治愈的树洞角落</span>
       <span>03 / 04</span>
     </div>
   </section>
@@ -355,8 +440,8 @@
         <span class="pill pill-solid">解压互动彩蛋</span>
         <span class="pill pill-pink">纯无边框 Q 弹特效</span>
       </div>
-      <h1 class="hero-title">20 种<span class="pink">无边框弹跳表情</span><br/>+ 漫天烟花一键炸屏</h1>
-      <p class="hero-sub">支持轻震动与合成音效 · 聊到开心一键生成纪念卡</p>
+      <h1 class="hero-title">20 种<span class="pink">无边框弹跳表情</span><br/>+ 漫天烟花一键绽放</h1>
+      <p class="hero-sub">搭配清脆合成音律 · 聊到开心随时生成专属共鸣纪念卡</p>
     </div>
 
     <div class="emoji-wall">
@@ -372,9 +457,9 @@
       <div class="ew-item"><span class="ew-e">🌠</span><span class="ew-t">流星雨</span></div>
     </div>
 
-    <div class="feat-card" style="border-color:#D4F872;">
-      <div class="feat-h" style="color:#D4F872;">✨ 立即体验方式</div>
-      <div class="feat-p">点击左下角挂载的「Boop 噗噗」小红书互动小工具免安装即刻开玩，或安装 73KB 超轻量安卓版！</div>
+    <div class="feat-card" style="border-color:#FF5D9E;">
+      <div class="feat-h" style="color:#FF4081;">✨ 趣味小彩蛋</div>
+      <div class="feat-p">支持「轻声 / 正常 / 大声」三种字号情绪切换，还能随时点右上角「换色」在糖果粉与极夜黑之间无缝切换！</div>
     </div>
 
     <div class="footer-bar">
@@ -385,16 +470,28 @@
 
   <!-- 512x512 Square Platform Icon -->
   <div class="icon-canvas">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-      <rect width="512" height="512" rx="116" fill="#101015"/>
-      <rect x="86" y="86" width="340" height="340" rx="96" fill="#D4F872"/>
-      <path d="M180 220v72M256 164v184M332 220v72" stroke="#0E1204" stroke-width="38" stroke-linecap="round" fill="none"/>
+    <svg id="icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+      <rect id="icon-bg" width="512" height="512" rx="116" fill="#101015"/>
+      <rect id="icon-fg" x="86" y="86" width="340" height="340" rx="96" fill="#D4F872"/>
+      <path id="icon-wave" d="M180 220v72M256 164v184M332 220v72" stroke="#0E1204" stroke-width="38" stroke-linecap="round" fill="none"/>
     </svg>
   </div>
 
   <script>
     const p = new URLSearchParams(location.search);
     const s = p.get("s") || "s1";
+    const t = p.get("t") || "dark";
+    if (t === "pink") {
+      document.body.classList.add("pink-theme");
+      const bg = document.getElementById("icon-bg");
+      const fg = document.getElementById("icon-fg");
+      const wv = document.getElementById("icon-wave");
+      if (bg && fg && wv) {
+        bg.setAttribute("fill", "#FFF0F6");
+        fg.setAttribute("fill", "#FF5D9E");
+        wv.setAttribute("stroke", "#FFFFFF");
+      }
+    }
     if (s === "icon") {
       document.body.classList.add("icon-mode");
     } else {

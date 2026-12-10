@@ -22,11 +22,11 @@
     {
       id: "warm",
       name: "灵感搭子 · 小噗",
-      greet: "嗨！不用手机号，也不收集任何信息～在下方随便敲几个字，体验「零发送键」实时共鸣吧！",
+      greet: "嗨！这里是糖果粉树洞电台～在下方随便敲几个字，体验「没有发送键」的实时共鸣吧！",
       replies: [
         "看到你一个字一个字敲出来，比直接收到冷冰冰的消息有温度多了～",
         "哇，这个想法好戳我！如果现在就能出发，你最想带谁一起？",
-        "我刚刚看到你犹豫删了两个字哈哈，不用拘谨，想到啥敲啥最自在！",
+        "我刚刚看到你犹豫改了两个字哈哈，不用拘谨，想到啥敲啥最自在！",
         "噗噗接住啦！这种不用等「对方正在输入...」的感觉是不是很奇妙？",
         "太懂这种松弛感了！给此刻的自己点一束漫天烟花庆祝一下吧～"
       ]
@@ -34,7 +34,7 @@
     {
       id: "cat",
       name: "夜猫电台 · 喵呜",
-      greet: "喵～这里是零隐私收集的树洞电台，敲完点「翻篇」就像把心事吹进晚风里！",
+      greet: "喵～这里是安静治愈的树洞角落，敲完点「翻篇」就像把心事吹进晚风里！",
       replies: [
         "喵呜～拍拍你的脑袋，今天所有的疲惫都在翻篇这一刻清零啦！",
         "这句好适合写进深夜歌单的评论区呀，再多跟我聊两句嘛～",
@@ -45,12 +45,12 @@
     {
       id: "spark",
       name: "脑洞星人 · 奇奇",
-      greet: "叮！宇宙信号已接通～也可以点上方「同屏双人对噗」，和身边的朋友面对面玩！",
+      greet: "叮！灵感信号已接通～也可以点上方「同屏双人对噗」，和身边的朋友面对面玩！",
       replies: [
         "脑洞雷达瞬间亮灯！顺着这个思路往下想，说不定会诞生超酷的故事！",
         "收到来自地球的实时电波～连你打字停顿的呼吸感都超清晰！",
         "这也太酷了吧！快点右边「纪念卡」，把咱们这句灵感定格下来～",
-        "击个掌！没有算法推荐、没有已读不回，只有此刻纯粹的敲字快乐！"
+        "击个掌！没有消息红点催促，只有此刻纯粹的敲字快乐！"
       ]
     }
   ];
@@ -83,7 +83,7 @@
   var PREF_STORAGE_KEY = "boop_xhs_prefs_v1";
 
   var state = {
-    theme: "obsidian",
+    theme: "candy",
     playMode: "ai",
     chatStyle: "boop",
     personaIdx: 0,
@@ -606,7 +606,7 @@
 
     ctx.fillStyle = inkSub;
     ctx.font = "20px sans-serif";
-    ctx.fillText("免手机注册 · 零隐私收集", 448, 82);
+    ctx.fillText("点开即玩 · 零发送键树洞", 448, 82);
 
     ctx.fillStyle = cardBg;
     roundRectPath(ctx, 48, 128, 624, 126, 26);
@@ -752,7 +752,7 @@
       var val = dom.selfInput.value;
       var isBack = val.length < state.lastSelfLen;
       state.lastSelfLen = val.length;
-      dom.charCount.textContent = val.length + " / 200 · 零隐私收集";
+      dom.charCount.textContent = val.length + " / 200 · 纯粹本地空间";
 
       if (isBack) {
         state.backspaceStreak += 1;
@@ -798,7 +798,7 @@
       dom.peerHesitate.classList.add("hidden");
       dom.selfInput.value = "";
       state.lastSelfLen = 0;
-      dom.charCount.textContent = "0 / 200 · 零隐私收集";
+      dom.charCount.textContent = "0 / 200 · 纯粹本地空间";
 
       if (state.playMode === "ai") {
         requestCompanionReply(text);
@@ -830,7 +830,7 @@
     dom.btnClearInput.addEventListener("click", function () {
       dom.selfInput.value = "";
       state.lastSelfLen = 0;
-      dom.charCount.textContent = "0 / 200 · 零隐私收集";
+      dom.charCount.textContent = "0 / 200 · 纯粹本地空间";
     });
 
     dom.btnClearStream.addEventListener("click", function () {
@@ -847,11 +847,11 @@
       dom.duetBInput.value = "";
       dom.peerGhost.classList.add("hidden");
       dom.peerHesitate.classList.add("hidden");
-      dom.charCount.textContent = "0 / 200 · 零隐私收集";
+      dom.charCount.textContent = "0 / 200 · 纯粹本地空间";
       renderStreamList();
       clearXhsPrefs();
       playTone(440, 0.12, "sine");
-      showToast("已无痕擦除本局全部内容");
+      showToast("已重置本局全部内容");
     });
 
     dom.btnMoreEmo.addEventListener("click", function (e) {
@@ -940,8 +940,8 @@
       var filePath = await createPosterFilePath();
       try {
         await miniTool.postNote({
-          title: "不用手机号的零发送键树洞小工具",
-          content: "不用注册手机号，也不收集任何隐私信息，敲下的每个字都能实时跳动，聊完点翻篇就清空负担～ #趣味小工具 #树洞 #宝藏应用 #小红书互动小工具",
+          title: "没有发送键的糖果粉树洞小玩具",
+          content: "敲下的每个字都能实时跳动，聊完一句点翻篇就像把小纸条吹进晚风里～ #治愈系小工具 #树洞 #灵感笔记 #小红书互动小工具",
           pageType: "photo_publish",
           mediaInfo: {
             image_resources: [{ url: filePath }]
