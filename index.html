@@ -52,9 +52,9 @@
           <span>Boop</span>
         </div>
         <div class="top-actions">
-          <button id="ob-loc-btn" type="button" class="loc-chip" title="点击刷新真实定位">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span id="ob-loc-text">定位中...</span>
+          <button id="ob-loc-btn" type="button" class="loc-chip" title="点击按需授权定位（默认零收集）">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="ob-loc-text">零定位·星球漫游</span>
           </button>
           <button type="button" class="theme-btn js-toggle-theme" aria-label="切换主题">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.43-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h1.99c3.05 0 5.55-2.5 5.55-5.55C21.96 6.01 17.46 2 12 2z"/></svg>
@@ -63,7 +63,13 @@
       </header>
 
       <form id="onboard-form" class="onboard-scroll">
-        <div style="font-size:21px;font-weight:700;letter-spacing:-0.02em;">你的引力名片</div>
+        <div class="onboard-title-row">
+          <div style="font-size:21px;font-weight:700;letter-spacing:-0.02em;">你的引力名片</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="privacy-shield-pill">免手机号 · 零信息收集</span>
+            <a href="./releases/boop-v8.6.0-android.apk" download="boop-v8.6.0-android.apk" class="privacy-shield-pill" style="text-decoration:none;cursor:pointer;" title="下载 73.2 KB 零权限原生安卓版">⬇ 安卓版 (73KB)</a>
+          </div>
+        </div>
 
         <!-- Clean Avatar Row -->
         <div class="avatar-picker-row">
@@ -355,6 +361,15 @@
         <div class="catalog-box">
           <div id="edit-dim-tabs" class="dim-tabs" role="tablist"></div>
           <div id="edit-dim-pool" class="dim-pool"></div>
+        </div>
+
+        <div class="privacy-wipe-bar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="privacy-wipe-note">不绑手机号 · 仅存本机</span>
+            <a href="./releases/boop-v8.6.0-android.apk" download="boop-v8.6.0-android.apk" class="privacy-wipe-note" style="color:var(--accent);text-decoration:none;font-weight:600;">⬇ 安卓APK</a>
+            <a href="./admin.html" target="_blank" class="privacy-wipe-note" style="color:var(--text-2);text-decoration:underline;">发布页</a>
+          </div>
+          <button id="btn-wipe-local" type="button" class="btn-wipe-local">抹除本地痕迹</button>
         </div>
       </div>
     </div>

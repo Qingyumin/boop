@@ -1,14 +1,35 @@
 {
   "app": "Boop",
-  "version": "8.5.0",
+  "version": "8.6.0",
+  "releasedAt": "2026-12-10",
   "githubRepo": "https://github.com/Qingyumin/boop",
   "pagesUrl": "https://qingyumin.github.io/boop/",
   "adminUrl": "https://qingyumin.github.io/boop/admin.html",
   "relay": "triple-wss-mqtt-mesh",
+  "downloads": {
+    "androidApk": "./releases/boop-v8.6.0-android.apk",
+    "androidApkSize": "73.2 KB",
+    "androidPackage": "app.boop.live",
+    "xhsMiniToolZip": "./releases/boop-xhs-minitool.zip",
+    "xhsMiniToolSize": "19.1 KB",
+    "xhsMiniToolPreview": "./xhs-minitool/index.html",
+    "xhsPostMarkdown": "./xhs-launch/xiaohongshu-post.md",
+    "xhsSlidesHtml": "./xhs-launch/slides.html",
+    "xhsCoverPng": "./xhs-launch/01-cover.png",
+    "xhsIcon512": "./xhs-launch/tool-icon-512.png"
+  },
+  "privacy": {
+    "phoneRegistration": false,
+    "silentLocationOnBoot": false,
+    "oneTapLocalWipe": true,
+    "androidPermissions": ["android.permission.INTERNET"]
+  },
   "features": [
+    "zero-registration-privacy-shield-and-one-tap-wipe",
+    "android-apk-hardware-back-and-visual-viewport-sync",
+    "xiaohongshu-minitool-offline-package-and-launch-kit",
     "dual-chat-modes-boop-and-wechat",
     "borderless-pure-emoji-pop-zoom",
-    "collapsible-20-reaction-drawer-and-fullscreen-fx",
-    "zero-overlap-flex-stage-and-topic-bar"
+    "collapsible-20-reaction-drawer-and-fullscreen-fx"
   ]
 }

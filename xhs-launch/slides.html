@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1242px;
+    height: 1660px;
+    overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+    background: #0D0D12;
+    color: #F5F5F7;
+  }
+  .slide {
+    display: none;
+    width: 1242px;
+    height: 1660px;
+    padding: 86px 78px;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background: #101015;
+  }
+  .slide.active { display: flex; }
+
+  .pill-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .pill {
+    padding: 14px 30px;
+    border-radius: 999px;
+    font-size: 28px;
+    font-weight: 700;
+    background: #1D1D27;
+    border: 2px solid rgba(255,255,255,0.12);
+    color: #D4F872;
+  }
+  .pill-solid {
+    background: #D4F872;
+    color: #0E1204;
+    border-color: #D4F872;
+  }
+  .pill-pink {
+    background: rgba(255, 93, 158, 0.18);
+    color: #FF7BB0;
+    border-color: rgba(255, 93, 158, 0.35);
+  }
+
+  .hero-title {
+    font-size: 92px;
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    margin-top: 28px;
+  }
+  .accent { color: #D4F872; }
+  .pink { color: #FF6B9E; }
+  .hero-sub {
+    margin-top: 26px;
+    font-size: 38px;
+    color: #A4A4B2;
+    line-height: 1.45;
+    font-weight: 500;
+  }
+
+  /* Mock Phone Card */
+  .phone-mock {
+    width: 100%;
+    background: #181822;
+    border: 3px solid rgba(255,255,255,0.10);
+    border-radius: 56px;
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .mock-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand-box {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 38px;
+    font-weight: 800;
+  }
+  .logo-sq {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    background: #D4F872;
+    color: #0E1204;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 36px;
+  }
+  .bubble-box {
+    background: #222230;
+    border-radius: 42px;
+    padding: 42px 46px;
+    border: 2px solid rgba(255,255,255,0.08);
+  }
+  .bubble-box.self {
+    border-color: #D4F872;
+    background: rgba(212, 248, 114, 0.08);
+  }
+  .b-tag {
+    font-size: 26px;
+    color: #9898A6;
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+  .b-words {
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1.38;
+  }
+  .caret {
+    display: inline-block;
+    width: 6px;
+    height: 46px;
+    background: #D4F872;
+    vertical-align: middle;
+    margin-left: 8px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+  }
+  .feat-card {
+    background: #181822;
+    border: 2px solid rgba(255,255,255,0.10);
+    border-radius: 44px;
+    padding: 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .feat-ico { font-size: 66px; }
+  .feat-h { font-size: 42px; font-weight: 800; color: #F5F5F7; }
+  .feat-p { font-size: 30px; color: #A0A0AE; line-height: 1.48; }
+
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .check-row {
+    background: #181822;
+    border: 2px solid rgba(212,248,114,0.28);
+    border-radius: 38px;
+    padding: 36px 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .check-left { display: flex; flex-direction: column; gap: 8px; }
+  .check-title { font-size: 40px; font-weight: 800; }
+  .check-desc { font-size: 28px; color: #9E9EAC; }
+  .zero-badge {
+    padding: 14px 28px;
+    border-radius: 999px;
+    background: #D4F872;
+    color: #0E1204;
+    font-size: 30px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .emoji-wall {
+    background: #181822;
+    border-radius: 46px;
+    padding: 46px;
+    border: 2px solid rgba(255,255,255,0.10);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 26px;
+    text-align: center;
+  }
+  .ew-item {
+    background: #222230;
+    border-radius: 30px;
+    padding: 26px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+  .ew-e { font-size: 64px; line-height: 1.1; }
+  .ew-t { font-size: 24px; color: #B4B4C2; font-weight: 600; }
+
+  .footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 28px;
+    color: #888896;
+    padding-top: 16px;
+    border-top: 2px solid rgba(255,255,255,0.08);
+  }
+
+  /* Mode: 512x512 Square Icon */
+  body.icon-mode {
+    width: 512px;
+    height: 512px;
+    background: #101015;
+    display: grid;
+    place-items: center;
+  }
+  .icon-canvas {
+    display: none;
+    width: 512px;
+    height: 512px;
+    background: #101015;
+    align-items: center;
+    justify-content: center;
+  }
+  body.icon-mode .slide { display: none !important; }
+  body.icon-mode .icon-canvas { display: flex; }
+</style>
+</head>
+<body>
+  <!-- SLIDE 1: MAIN COVER -->
+  <section id="s1" class="slide active">
+    <div>
+      <div class="pill-row">
+        <span class="pill pill-solid">免手机号注册</span>
+        <span class="pill">零隐私收集</span>
+        <span class="pill pill-pink">安卓 + 小红书小工具</span>
+      </div>
+      <h1 class="hero-title">把<span class="accent">「发送键」</span>拆掉！<br/>做了一个零隐私负担的<br/>趣味对聊小玩具</h1>
+      <p class="hero-sub">点开直接玩 · 不读通讯录不查定位 · 敲下的每个字都在实时呼吸</p>
+    </div>
+
+    <div class="phone-mock">
+      <div class="mock-top">
+        <div class="brand-box">
+          <div class="logo-sq">ılı</div>
+          <span>Boop 噗噗</span>
+        </div>
+        <span class="pill" style="font-size:24px;padding:10px 24px;">🛡️ 0 权限索取</span>
+      </div>
+      <div class="bubble-box">
+        <div class="b-tag">灵感搭子 · 实时浮现中</div>
+        <div class="b-words">刚刚看到你犹豫删了两个字哈哈，想到啥敲啥最自在～ 🥂</div>
+      </div>
+      <div class="bubble-box self">
+        <div class="b-tag" style="color:#D4F872;">我正在敲字（无需按发送）</div>
+        <div class="b-words">原来不用等「对方正在输入」这么治愈<span class="caret"></span></div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Boop v8.6 · 纯粹像十年前的互联网小玩具</span>
+      <span class="accent" style="font-weight:700;">左滑看玩法与安全清单 →</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: DUAL MODES -->
+  <section id="s2" class="slide">
+    <div>
+      <div class="pill-row">
+        <span class="pill pill-solid">核心玩法 01</span>
+        <span class="pill">零发送键 + 双模式切换</span>
+      </div>
+      <h1 class="hero-title" style="font-size:80px;">「噗噗翻篇」⇄「畅聊留痕」<br/><span class="accent">社恐也能零压力破冰</span></h1>
+      <p class="hero-sub">既有面对面传纸条的鲜活感，又没有历史消息堆积的社交内耗</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="feat-card">
+        <div class="feat-ico">🫧</div>
+        <div class="feat-h">噗噗翻篇模式</div>
+        <div class="feat-p">每个字与退格停顿实时同步；聊完一句点「翻篇」，旧话轻轻散入风里，不留已读不回焦虑。</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ico">💬</div>
+        <div class="feat-h">畅聊留痕模式</div>
+        <div class="feat-p">遇到聊得来的同频搭子，一键切回清爽对话流，边看实时敲字边保留本局金句。</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ico">🤝</div>
+        <div class="feat-h">同屏双人对噗</div>
+        <div class="feat-p">把手机平放桌面，和朋友上下分屏面对面敲字互动，自习室/咖啡馆/高铁破冰神器！</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ico">🎨</div>
+        <div class="feat-h">4 套高颜值主题</div>
+        <div class="feat-p">极夜荧光、糖果多巴胺、薄荷盐汽水、莫兰迪雾灰，夜间护眼与清新多巴胺一键换装。</div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Boop 噗噗 · 双模式自由切换</span>
+      <span>02 / 04</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: PRIVACY SHIELD -->
+  <section id="s3" class="slide">
+    <div>
+      <div class="pill-row">
+        <span class="pill pill-solid">隐私安全承诺</span>
+        <span class="pill">代码级克制与干净</span>
+      </div>
+      <h1 class="hero-title">不绑手机号！<br/><span class="accent">不收集任何个人信息</span></h1>
+      <p class="hero-sub">拒绝一打开就索要全家桶权限，把纯粹的安全感还给每一次表达</p>
+    </div>
+
+    <div class="check-list">
+      <div class="check-row">
+        <div class="check-left">
+          <div class="check-title">免手机号 · 免验证码 · 免实名</div>
+          <div class="check-desc">起个任意代号就能进场，零账号体系捆绑</div>
+        </div>
+        <span class="zero-badge">0 注册门槛</span>
+      </div>
+      <div class="check-row">
+        <div class="check-left">
+          <div class="check-title">不读通讯录 · 不静默查定位</div>
+          <div class="check-desc">安卓安装包仅 73KB，系统敏感权限申请数为 0</div>
+        </div>
+        <span class="zero-badge">0 敏感权限</span>
+      </div>
+      <div class="check-row">
+        <div class="check-left">
+          <div class="check-title">纪念卡 100% 本地画布生成</div>
+          <div class="check-desc">不经过任何云端服务器，你敲的字只属于你自己</div>
+        </div>
+        <span class="zero-badge">0 云端偷窥</span>
+      </div>
+      <div class="check-row">
+        <div class="check-left">
+          <div class="check-title">内置「一键无痕擦除」按钮</div>
+          <div class="check-desc">点一下彻底清空当前记录与偏好，挥一挥衣袖不留痕迹</div>
+        </div>
+        <span class="zero-badge">一键清零</span>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Boop 噗噗 · 安全纯粹的树洞玩具</span>
+      <span>03 / 04</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: 20 REACTIONS & DUET -->
+  <section id="s4" class="slide">
+    <div>
+      <div class="pill-row">
+        <span class="pill pill-solid">解压互动彩蛋</span>
+        <span class="pill pill-pink">纯无边框 Q 弹特效</span>
+      </div>
+      <h1 class="hero-title">20 种<span class="pink">无边框弹跳表情</span><br/>+ 漫天烟花一键炸屏</h1>
+      <p class="hero-sub">支持轻震动与合成音效 · 聊到开心一键生成纪念卡</p>
+    </div>
+
+    <div class="emoji-wall">
+      <div class="ew-item"><span class="ew-e">🤚</span><span class="ew-t">摸摸头</span></div>
+      <div class="ew-item"><span class="ew-e">🥂</span><span class="ew-t">干杯</span></div>
+      <div class="ew-item"><span class="ew-e">💖</span><span class="ew-t">比心</span></div>
+      <div class="ew-item"><span class="ew-e">🫂</span><span class="ew-t">抱抱</span></div>
+      <div class="ew-item"><span class="ew-e">🎆</span><span class="ew-t">漫天烟花</span></div>
+      <div class="ew-item"><span class="ew-e">🐾</span><span class="ew-t">猫爪拍拍</span></div>
+      <div class="ew-item"><span class="ew-e">☕</span><span class="ew-t">请喝咖啡</span></div>
+      <div class="ew-item"><span class="ew-e">🍉</span><span class="ew-t">吃瓜</span></div>
+      <div class="ew-item"><span class="ew-e">🫧</span><span class="ew-t">戳泡泡</span></div>
+      <div class="ew-item"><span class="ew-e">🌠</span><span class="ew-t">流星雨</span></div>
+    </div>
+
+    <div class="feat-card" style="border-color:#D4F872;">
+      <div class="feat-h" style="color:#D4F872;">✨ 立即体验方式</div>
+      <div class="feat-p">点击左下角挂载的「Boop 噗噗」小红书互动小工具免安装即刻开玩，或安装 73KB 超轻量安卓版！</div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Boop 噗噗 · 祝你每次敲字都只有快乐</span>
+      <span>04 / 04</span>
+    </div>
+  </section>
+
+  <!-- 512x512 Square Platform Icon -->
+  <div class="icon-canvas">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+      <rect width="512" height="512" rx="116" fill="#101015"/>
+      <rect x="86" y="86" width="340" height="340" rx="96" fill="#D4F872"/>
+      <path d="M180 220v72M256 164v184M332 220v72" stroke="#0E1204" stroke-width="38" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
+
+  <script>
+    const p = new URLSearchParams(location.search);
+    const s = p.get("s") || "s1";
+    if (s === "icon") {
+      document.body.classList.add("icon-mode");
+    } else {
+      document.querySelectorAll(".slide").forEach(el => el.classList.toggle("active", el.id === s));
+    }
+  </script>
+</body>
+</html>

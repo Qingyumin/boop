@@ -25,6 +25,11 @@ const distEngine = require("./public/distance-engine");
 
 const PORT = Number(process.env.PORT || 3680);
 const PUBLIC_DIR = path.join(__dirname, "public");
+const EXTRA_STATIC_DIRS = {
+  "/releases/": path.join(__dirname, "releases"),
+  "/xhs-minitool/": path.join(__dirname, "xhs-minitool"),
+  "/xhs-launch/": path.join(__dirname, "xhs-launch")
+};
 const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 const MIME_TYPES = {
@@ -34,7 +39,10 @@ const MIME_TYPES = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
-  ".png": "image/png"
+  ".png": "image/png",
+  ".apk": "application/vnd.android.package-archive",
+  ".zip": "application/zip",
+  ".md": "text/markdown; charset=utf-8"
 };
 
 const TAG_CATALOG = distEngine.CAPSULE_CATEGORIES;
@@ -253,18 +261,20 @@ function findIdleClientByUid(uid) {
   return null;
 }
 
-function getOrCreateRoom(code, mode = "pin") {
+function getOrCreateRoom(code, mode = "pin", initialChatMode = "boop") {
   let room = rooms.get(code);
   if (!room) {
+    const persistedSparks = store.listRoomMessages(code);
     room = {
       code,
       mode,
+      chatMode: initialChatMode === "chat" ? "chat" : "boop",
       seats: new Map(),
       liveState: {
         A: { text: "", composing: "", mood: "normal", source: "human" },
         B: { text: "", composing: "", mood: "normal", source: "human" }
       },
-      sparks: [],
+      sparks: persistedSparks,
       keepVotes: new Set(),
       permanentPin: null,
       aiConsent: new Set(),
@@ -414,17 +424,31 @@ async function runRoomAiLoop(room) {
       await sleep(1150);
       if (abortCtrl.signal.aborted) break;
 
-      const spark = {
+      const spark = store.appendRoomMessage({
         id: crypto.randomUUID(),
+        roomCode: room.code,
+        uid: speaker.uid,
         seat: speakerSeat,
         alias: `${speaker.alias} · AI分身`,
+        avatar: speaker.avatar || "av_cat",
+        source: "ai_twin",
+        mood: "normal",
+        text: result.text,
+        ts: Date.now()
+      }) || {
+        id: crypto.randomUUID(),
+        uid: speaker.uid,
+        seat: speakerSeat,
+        alias: `${speaker.alias} · AI分身`,
+        avatar: speaker.avatar || "av_cat",
         source: "ai_twin",
         engine: result.engine,
         text: result.text,
         ts: Date.now()
       };
+      spark.engine = result.engine;
       room.sparks.push(spark);
-      if (room.sparks.length > 40) room.sparks.shift();
+      if (room.sparks.length > 80) room.sparks.shift();
       room.liveState[speakerSeat] = { text: "", composing: "", mood: "normal", source: "ai_twin" };
 
       broadcastRoom(room, { type: "bubble_flipped", seat: speakerSeat, source: "ai_twin", engine: result.engine, spark });
@@ -526,6 +550,7 @@ function assignClientToRoom(client, room, preferredSeat) {
     type: "room_joined",
     roomCode: room.code,
     mode: room.mode,
+    chatMode: room.chatMode || "boop",
     seat,
     alias: client.alias,
     roster: buildRoster(room),
@@ -651,7 +676,7 @@ function handleClientMessage(client, msg) {
       safeSend(c.callee, { type: "call_cancelled", callId });
     }, 25000);
 
-    pendingCalls.set(callId, { callId, caller: client, callee: targetClient, timer });
+    pendingCalls.set(callId, { callId, caller: client, callee: targetClient, chatMode: msg.chatMode === "chat" ? "chat" : "boop", timer });
 
     safeSend(client, {
       type: "outgoing_call",
@@ -662,6 +687,7 @@ function handleClientMessage(client, msg) {
     safeSend(targetClient, {
       type: "incoming_call",
       callId,
+      chatMode: msg.chatMode === "chat" ? "chat" : "boop",
       fromUid: client.uid,
       fromAlias: client.alias,
       fromAvatar: client.avatar || "av_cat",
@@ -706,7 +732,7 @@ function handleClientMessage(client, msg) {
 
     let code = "R" + crypto.randomInt(1000, 9999);
     while (rooms.has(code)) code = "R" + crypto.randomInt(1000, 9999);
-    const room = getOrCreateRoom(code, "direct");
+    const room = getOrCreateRoom(code, "direct", c.chatMode || "boop");
     assignClientToRoom(c.caller, room, "A");
     assignClientToRoom(c.callee, room, "B");
     broadcastLobbyPresence();
@@ -718,6 +744,7 @@ function handleClientMessage(client, msg) {
     leaveCurrentRoom(client, false);
     const focusTag = msg.focusTag ? String(msg.focusTag).trim() : null;
     client.focusTag = focusTag;
+    client.prefChatMode = msg.chatMode === "chat" ? "chat" : "boop";
 
     // Search real waiting queue for another distinct real human (`candidate.uid !== client.uid`)
     let bestPeer = null;
@@ -726,7 +753,8 @@ function handleClientMessage(client, msg) {
       if (candidate !== client && candidate.uid !== client.uid && !candidate.socket.destroyed) {
         const res = computeResonance(client, candidate);
         const focusBonus = focusTag && (candidate.focusTag === focusTag || candidate.tags.includes(focusTag)) ? 25 : 0;
-        const total = res.score + focusBonus;
+        const modeBonus = candidate.prefChatMode === client.prefChatMode ? 12 : 0;
+        const total = res.score + focusBonus + modeBonus;
         if (total > bestScore) {
           bestScore = total;
           bestPeer = candidate;
@@ -738,7 +766,8 @@ function handleClientMessage(client, msg) {
       removeFromMatchQueue(bestPeer);
       let code = "M" + crypto.randomInt(1000, 9999);
       while (rooms.has(code)) code = "M" + crypto.randomInt(1000, 9999);
-      const room = getOrCreateRoom(code, "stranger");
+      const roomChatMode = (bestPeer.prefChatMode === "chat" || client.prefChatMode === "chat") ? "chat" : "boop";
+      const room = getOrCreateRoom(code, "stranger", roomChatMode);
       assignClientToRoom(bestPeer, room, "A");
       assignClientToRoom(client, room, "B");
       broadcastLobbyPresence();
@@ -768,7 +797,7 @@ function handleClientMessage(client, msg) {
   if (msg.type === "create_room") {
     let code = String(crypto.randomInt(1000, 9999));
     while (rooms.has(code)) code = String(crypto.randomInt(1000, 9999));
-    const room = getOrCreateRoom(code, "pin");
+    const room = getOrCreateRoom(code, "pin", msg.chatMode === "chat" ? "chat" : "boop");
     assignClientToRoom(client, room, "A");
     broadcastLobbyPresence();
     return;
@@ -781,7 +810,7 @@ function handleClientMessage(client, msg) {
       return;
     }
     store.touchBondChannel(clean);
-    const room = getOrCreateRoom(clean, "pin");
+    const room = getOrCreateRoom(clean, "pin", msg.chatMode === "chat" ? "chat" : "boop");
     assignClientToRoom(client, room);
     broadcastLobbyPresence();
     return;
@@ -914,14 +943,55 @@ function handleClientMessage(client, msg) {
     return;
   }
 
+  if (msg.type === "set_chat_mode") {
+    const nextMode = msg.chatMode === "chat" ? "chat" : "boop";
+    room.chatMode = nextMode;
+    broadcastRoom(room, {
+      type: "chat_mode_changed",
+      chatMode: nextMode,
+      bySeat: client.seat,
+      byAlias: client.alias
+    });
+    return;
+  }
+
   if (msg.type === "flip_bubble") {
-    const finalLine = String(msg.text || room.liveState[client.seat]?.text || "").trim().slice(0, 280);
+    const finalLine = String(msg.text || room.liveState[client.seat]?.text || "").trim().slice(0, 400);
+    const mood = ["normal", "whisper", "shout"].includes(msg.mood) ? msg.mood : (room.liveState[client.seat]?.mood || "normal");
     room.liveState[client.seat] = { text: "", composing: "", mood: "normal", source: "human" };
     if (!finalLine) return;
-    const spark = { id: crypto.randomUUID(), seat: client.seat, alias: client.alias, source: "human", text: finalLine, ts: Date.now() };
+    const spark = store.appendRoomMessage({
+      id: msg.msgId || crypto.randomUUID(),
+      roomCode: room.code,
+      uid: client.uid,
+      seat: client.seat,
+      alias: client.alias,
+      avatar: client.avatar || "av_cat",
+      source: "human",
+      mood,
+      text: finalLine,
+      ts: Date.now()
+    }) || {
+      id: msg.msgId || crypto.randomUUID(),
+      uid: client.uid,
+      seat: client.seat,
+      alias: client.alias,
+      avatar: client.avatar || "av_cat",
+      source: "human",
+      mood,
+      text: finalLine,
+      ts: Date.now()
+    };
     room.sparks.push(spark);
-    if (room.sparks.length > 40) room.sparks.shift();
+    if (room.sparks.length > 80) room.sparks.shift();
     broadcastRoom(room, { type: "bubble_flipped", seat: client.seat, source: "human", spark });
+    return;
+  }
+
+  if (msg.type === "clear_room_history") {
+    room.sparks = [];
+    store.clearRoomMessages(room.code);
+    broadcastRoom(room, { type: "room_history_cleared", byAlias: client.alias });
     return;
   }
 
@@ -1002,7 +1072,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({
       ok: true,
-      version: "7.5.0",
+      version: "8.6.0",
       realOnlineUsers: authedByUid.size,
       activeRooms: rooms.size,
       uptimeSec: Math.round(process.uptime())
@@ -1014,7 +1084,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify({
       app: "Boop",
-      version: "7.5.0",
+      version: "8.6.0",
       port: PORT,
       lanUrls: getLanUrls(),
       realOnlineCount: authedByUid.size,
@@ -1121,10 +1191,22 @@ const server = http.createServer(async (req, res) => {
   }
 
   let reqPath = urlObj.pathname === "/" ? "/index.html" : urlObj.pathname;
-  const normalized = path.normalize(reqPath).replace(/^(\.\.[\/\\])+/, "");
-  const fullPath = path.join(PUBLIC_DIR, normalized);
+  if (reqPath === "/xhs-minitool" || reqPath === "/xhs-minitool/") reqPath = "/xhs-minitool/index.html";
+  if (reqPath === "/xhs-launch" || reqPath === "/xhs-launch/") reqPath = "/xhs-launch/slides.html";
 
-  if (!fullPath.startsWith(PUBLIC_DIR)) {
+  let baseDir = PUBLIC_DIR;
+  let subPath = reqPath;
+  for (const [prefix, targetDir] of Object.entries(EXTRA_STATIC_DIRS)) {
+    if (reqPath.startsWith(prefix)) {
+      baseDir = targetDir;
+      subPath = reqPath.slice(prefix.length);
+      break;
+    }
+  }
+  const normalized = path.normalize(subPath).replace(/^(\.\.[\/\\])+/, "");
+  const fullPath = path.join(baseDir, normalized);
+
+  if (!fullPath.startsWith(baseDir)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;

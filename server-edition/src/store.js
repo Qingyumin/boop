@@ -56,6 +56,20 @@ db.exec(`
     k TEXT PRIMARY KEY,
     v TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS room_messages (
+    id TEXT PRIMARY KEY,
+    room_code TEXT NOT NULL,
+    sender_uid TEXT NOT NULL DEFAULT '',
+    sender_seat TEXT NOT NULL DEFAULT 'A',
+    sender_alias TEXT NOT NULL,
+    sender_avatar TEXT NOT NULL DEFAULT 'av_cat',
+    source TEXT NOT NULL DEFAULT 'human',
+    mood TEXT NOT NULL DEFAULT 'normal',
+    text TEXT NOT NULL,
+    ts INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_room_messages_code_ts ON room_messages(room_code, ts);
 `);
 
 // Safe schema migration if upgrading from v4/v5/v6
@@ -101,7 +115,22 @@ const stmts = {
   countRegisteredUsers: db.prepare("SELECT COUNT(*) AS cnt FROM users"),
   listAllUsers: db.prepare("SELECT uid, auth_token, alias, status_line, tags_json, vibe_score, created_at, updated_at FROM users ORDER BY updated_at DESC LIMIT 200"),
   getKv: db.prepare("SELECT v FROM kv_config WHERE k = ?"),
-  setKv: db.prepare("INSERT INTO kv_config (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")
+  setKv: db.prepare("INSERT INTO kv_config (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v"),
+  insertRoomMsg: db.prepare(`
+    INSERT OR IGNORE INTO room_messages (id, room_code, sender_uid, sender_seat, sender_alias, sender_avatar, source, mood, text, ts)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `),
+  listRoomMsgs: db.prepare(`
+    SELECT * FROM (
+      SELECT * FROM room_messages WHERE room_code = ? ORDER BY ts DESC LIMIT 80
+    ) ORDER BY ts ASC
+  `),
+  pruneRoomMsgs: db.prepare(`
+    DELETE FROM room_messages WHERE room_code = ? AND id NOT IN (
+      SELECT id FROM room_messages WHERE room_code = ? ORDER BY ts DESC LIMIT 120
+    )
+  `),
+  clearRoomMsgs: db.prepare("DELETE FROM room_messages WHERE room_code = ?")
 };
 
 function todayKey() {
@@ -307,6 +336,57 @@ function saveAiRuntimeConfig(partial) {
   return next;
 }
 
+function appendRoomMessage({ id, roomCode, uid, seat, alias, avatar, source, mood, text, ts }) {
+  if (!roomCode || !text) return null;
+  const msgId = id || crypto.randomUUID();
+  const now = ts || Date.now();
+  const safeAvatar = avatar && String(avatar).length <= 64000 ? String(avatar) : "av_cat";
+  stmts.insertRoomMsg.run(
+    msgId,
+    String(roomCode),
+    String(uid || ""),
+    String(seat || "A"),
+    String(alias || "朋友"),
+    safeAvatar,
+    String(source || "human"),
+    String(mood || "normal"),
+    String(text).slice(0, 400),
+    now
+  );
+  try { stmts.pruneRoomMsgs.run(String(roomCode), String(roomCode)); } catch (_) {}
+  return {
+    id: msgId,
+    uid: String(uid || ""),
+    seat: String(seat || "A"),
+    alias: String(alias || "朋友"),
+    avatar: safeAvatar,
+    source: String(source || "human"),
+    mood: String(mood || "normal"),
+    text: String(text).slice(0, 400),
+    ts: now
+  };
+}
+
+function listRoomMessages(roomCode) {
+  if (!roomCode) return [];
+  return stmts.listRoomMsgs.all(String(roomCode)).map((r) => ({
+    id: r.id,
+    uid: r.sender_uid,
+    seat: r.sender_seat,
+    alias: r.sender_alias,
+    avatar: r.sender_avatar || "av_cat",
+    source: r.source || "human",
+    mood: r.mood || "normal",
+    text: r.text,
+    ts: r.ts
+  }));
+}
+
+function clearRoomMessages(roomCode) {
+  if (!roomCode) return;
+  stmts.clearRoomMsgs.run(String(roomCode));
+}
+
 module.exports = {
   DB_PATH,
   getAuthenticatedUser,
@@ -321,5 +401,8 @@ module.exports = {
   getReleaseMeta,
   saveReleaseMeta,
   getAiRuntimeConfig,
-  saveAiRuntimeConfig
+  saveAiRuntimeConfig,
+  appendRoomMessage,
+  listRoomMessages,
+  clearRoomMessages
 };

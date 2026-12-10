@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Boop 噗噗 · 零发送键趣味盲盒与同屏对聊</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <main class="xhs-shell" id="xhs-shell">
+    <!-- Pure Borderless Pop-Zoom Emoji Layer -->
+    <div id="float-layer" class="float-layer" aria-hidden="true"></div>
+
+    <!-- Top Safe-Area & Capsule-Avoidant Header (Static First Paint Ready!) -->
+    <header class="xhs-header">
+      <div class="brand-row">
+        <img src="./assets/icon.svg" class="brand-logo" width="28" height="28" alt="Boop" />
+        <div class="brand-titles">
+          <div class="brand-name-line">
+            <span class="brand-name">Boop 噗噗</span>
+            <span class="safe-badge">免注册 · 零收集</span>
+          </div>
+          <div class="brand-sub" id="status-sub">逐字看见彼此呼吸 · 敲完翻篇不留负担</div>
+        </div>
+      </div>
+
+      <div class="header-tools">
+        <button type="button" id="btn-theme" class="tool-chip" aria-label="切换配色">换色</button>
+        <button type="button" id="btn-poster" class="tool-chip tool-chip-accent">纪念卡</button>
+      </div>
+    </header>
+
+    <!-- Mode & Play Switcher Bar -->
+    <section class="control-strip" aria-label="玩法与模式切换">
+      <div class="seg-group" id="play-mode-group">
+        <button type="button" class="seg-btn active" data-play="ai">灵感搭子陪聊</button>
+        <button type="button" class="seg-btn" data-play="duet">同屏双人对噗</button>
+      </div>
+
+      <div class="seg-group seg-compact" id="chat-style-group">
+        <button type="button" class="seg-btn active" data-style="boop">噗噗翻篇</button>
+        <button type="button" class="seg-btn" data-style="chat">畅聊留痕</button>
+      </div>
+    </section>
+
+    <!-- Non-overlapping Topic Icebreaker Strip -->
+    <section class="topic-bar" id="topic-bar">
+      <span class="topic-tag">破冰盲盒</span>
+      <span class="topic-text" id="topic-text">如果今晚突然多出 3 小时真空时间，你最想干嘛？</span>
+      <button type="button" id="btn-next-topic" class="topic-refresh">换一题</button>
+    </section>
+
+    <!-- Main Interactive Stage (Visible immediately on static HTML first paint!) -->
+    <section class="stage-wrap" id="stage-wrap">
+      <!-- TOP DECK: Peer / AI Companion / Seat B -->
+      <div class="peer-card" id="peer-card" data-mood="normal">
+        <div class="peer-head">
+          <div class="peer-ident">
+            <span class="peer-dot" id="peer-dot"></span>
+            <span class="peer-name" id="peer-name">灵感搭子 · 小噗</span>
+            <span class="persona-pill" id="btn-persona">切换搭子</span>
+          </div>
+          <span class="hesitate-pill hidden" id="peer-hesitate">对方正在斟酌改字...</span>
+        </div>
+
+        <div class="peer-body" id="peer-body">
+          <div class="ghost-prev hidden" id="peer-ghost">上一句：嗨！不用按发送键，你敲的每个字我都能实时接住～</div>
+          <div class="peer-live-text" id="peer-live-text">嗨！不用手机号，也不收集任何信息～在下方随便敲几个字，体验「零发送键」实时共鸣吧！</div>
+        </div>
+
+        <!-- Duet Seat B Quick Input (Shown only in 同屏双人对噗 mode) -->
+        <div class="duet-input-row hidden" id="duet-b-row">
+          <input type="text" id="duet-b-input" class="duet-input" maxlength="140" placeholder="对面座位 B：在这里实时敲字..." />
+          <button type="button" id="btn-duet-b-flip" class="duet-flip-btn">翻篇</button>
+        </div>
+      </div>
+
+      <!-- Optional Retained Chat Stream (Shown in 畅聊留痕 style) -->
+      <div class="chat-stream hidden" id="chat-stream">
+        <div class="stream-head">
+          <span id="stream-count">本局留痕 · 0 条（仅存当前会话）</span>
+          <button type="button" id="btn-clear-stream" class="text-btn">清空</button>
+        </div>
+        <div class="stream-list" id="stream-list"></div>
+      </div>
+
+      <!-- Pure Borderless Pop-Zoom Reaction Bar + Collapsible 20-Item Drawer -->
+      <div class="reaction-zone" id="reaction-zone">
+        <div class="reaction-quick-row">
+          <button type="button" class="emo-chip" data-kind="pat" data-mode="pop"><span class="emo-ico">🤚</span><span>摸头</span></button>
+          <button type="button" class="emo-chip" data-kind="cheers" data-mode="pop"><span class="emo-ico">🥂</span><span>干杯</span></button>
+          <button type="button" class="emo-chip" data-kind="heart" data-mode="pop"><span class="emo-ico">💖</span><span>比心</span></button>
+          <button type="button" class="emo-chip" data-kind="hug" data-mode="pop"><span class="emo-ico">🫂</span><span>抱抱</span></button>
+          <button type="button" class="emo-chip" data-kind="firework" data-mode="fullscreen"><span class="emo-ico">🎆</span><span>烟花</span></button>
+          <button type="button" id="btn-more-emo" class="emo-more-btn" aria-expanded="false">+ 更多</button>
+        </div>
+
+        <div id="emo-drawer" class="emo-drawer hidden">
+          <button type="button" class="emo-grid-btn" data-kind="highfive" data-mode="pop"><span class="eg-i">🙌</span><span class="eg-t">击掌</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="poke" data-mode="pop"><span class="eg-i">👉</span><span class="eg-t">戳脸</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="kiss" data-mode="pop"><span class="eg-i">😘</span><span class="eg-t">飞吻</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="lol" data-mode="pop"><span class="eg-i">🤣</span><span class="eg-t">笑疯</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="rose" data-mode="pop"><span class="eg-i">🌹</span><span class="eg-t">送花</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="coffee" data-mode="pop"><span class="eg-i">☕</span><span class="eg-t">咖啡</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="melon" data-mode="pop"><span class="eg-i">🍉</span><span class="eg-t">吃瓜</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="catpaw" data-mode="pop"><span class="eg-i">🐾</span><span class="eg-t">猫爪</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="doge" data-mode="pop"><span class="eg-i">🐶</span><span class="eg-t">汪汪</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="thumbs" data-mode="pop"><span class="eg-i">👍</span><span class="eg-t">超赞</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="ghost" data-mode="pop"><span class="eg-i">👻</span><span class="eg-t">鬼脸</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="bubble" data-mode="pop"><span class="eg-i">🫧</span><span class="eg-t">泡泡</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="sakura" data-mode="pop"><span class="eg-i">🌸</span><span class="eg-t">落樱</span></button>
+          <button type="button" class="emo-grid-btn" data-kind="moon" data-mode="pop"><span class="eg-i">🌙</span><span class="eg-t">晚安</span></button>
+          <button type="button" class="emo-grid-btn is-fx" data-kind="bomb" data-mode="fullscreen"><span class="eg-i">💣</span><span class="eg-t">炸弹</span></button>
+          <button type="button" class="emo-grid-btn is-fx" data-kind="meteor" data-mode="fullscreen"><span class="eg-i">🌠</span><span class="eg-t">流星</span></button>
+        </div>
+      </div>
+
+      <!-- BOTTOM DECK: Self Live-Typing Composer -->
+      <div class="self-card" id="self-card" data-mood="normal">
+        <div class="self-top">
+          <div class="mood-group" id="mood-group">
+            <button type="button" class="mood-pill active" data-mood="normal">正常</button>
+            <button type="button" class="mood-pill" data-mood="whisper">轻声</button>
+            <button type="button" class="mood-pill" data-mood="shout">大声</button>
+          </div>
+          <div class="self-right-ops">
+            <button type="button" id="btn-wipe" class="text-btn danger-text" title="擦除痕迹">无痕擦除</button>
+            <button type="button" id="btn-clear-input" class="text-btn">清空</button>
+          </div>
+        </div>
+
+        <textarea id="self-input" class="self-textarea" maxlength="200" placeholder="直接打字，不用按发送键，每个字都在实时跳动..."></textarea>
+
+        <div class="self-foot">
+          <span class="char-count" id="char-count">0 / 200 · 零隐私收集</span>
+          <button type="button" id="btn-flip" class="flip-btn">翻篇下一句</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Poster / Share Card Modal (Uses XHS Official writeTempFile / saveImageToPhotosAlbum / postNote / share) -->
+    <div id="poster-modal" class="modal-mask hidden" role="dialog" aria-label="生成噗噗纪念卡">
+      <div class="poster-sheet">
+        <div class="sheet-head">
+          <span class="sheet-title">噗噗共鸣纪念卡</span>
+          <button type="button" id="btn-close-poster" class="tool-chip">关闭</button>
+        </div>
+
+        <div class="poster-preview-wrap">
+          <canvas id="poster-canvas" width="720" height="960" class="poster-canvas"></canvas>
+        </div>
+
+        <div class="poster-actions">
+          <button type="button" id="btn-save-album" class="act-btn">保存到相册</button>
+          <button type="button" id="btn-share-card" class="act-btn">分享给好友</button>
+          <button type="button" id="btn-post-note" class="act-btn act-btn-primary">一键发小红书笔记</button>
+        </div>
+        <div class="poster-tip" id="poster-tip">100% 本地绘制生成 · 不上传任何服务器</div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+  </main>
+
+  <script defer src="./app.js"></script>
+</body>
+</html>

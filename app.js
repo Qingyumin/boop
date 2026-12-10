@@ -1082,6 +1082,7 @@
     editDimTabs: $("edit-dim-tabs"),
     editDimPool: $("edit-dim-pool"),
     btnSaveMe: $("btn-save-me"),
+    btnWipeLocal: $("btn-wipe-local"),
     // Room & Call & AI Modals
     roomModal: $("room-modal"),
     btnCloseRoomModal: $("btn-close-room-modal"),
@@ -1137,11 +1138,11 @@
   }
 
   function updateLocationBadges() {
-    const label = state.locLabel || "自动定位中...";
+    const label = state.locLabel || "零定位·星球漫游";
     if (dom.obLocText) dom.obLocText.textContent = label;
     if (dom.editLocText) dom.editLocText.textContent = label;
     if (dom.myLocBadge) {
-      dom.myLocBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${esc(label)}</span>`;
+      dom.myLocBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>${esc(label)}</span>`;
     }
   }
 
@@ -1258,7 +1259,8 @@
     if (btn) btn.addEventListener("click", () => acquireRealLocation(true));
   });
   updateLocationBadges();
-  acquireRealLocation(false);
+  // Privacy-First v8.6: Zero silent geolocation or external IP lookups on boot!
+  // Coordinates are requested ONLY when the user explicitly taps the location shield chip.
 
   // =========================================================================
   // THEME ENGINE (Obsidian / Morandi / Candy / Soda / Sunset)
@@ -3259,7 +3261,7 @@
   });
 
   // Explicit Exit Room Button
-  dom.btnLeave.addEventListener("click", () => {
+  function leaveCurrentRoom() {
     stopCloudAiMode();
     clearInterval(state.cloudRoomHeartbeat);
     fx.clear();
@@ -3279,7 +3281,84 @@
     state.peerOnline = false;
     showView(dom.vLobby);
     renderLobby();
-  });
+  }
+
+  dom.btnLeave.addEventListener("click", leaveCurrentRoom);
+
+  // One-Tap Local Trace Wipe (Zero-Registration Privacy Guarantee)
+  if (dom.btnWipeLocal) {
+    dom.btnWipeLocal.addEventListener("click", () => {
+      if (!confirm("确定一键抹除本机保存的昵称、标签、常聊房间与全部本地聊天痕迹吗？")) return;
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith(storePrefix) || k.startsWith("boop7_") || k.startsWith("boop6_"))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach((k) => localStorage.removeItem(k));
+      } catch (_) {}
+      dom.meModal.classList.add("hidden");
+      toast("已抹除全部本机痕迹，即将恢复全新状态");
+      setTimeout(() => location.reload(), 450);
+    });
+  }
+
+  // Android / Mobile VisualViewport Soft-Keyboard Height Sync
+  function syncViewportHeight() {
+    const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    if (h > 200) {
+      document.documentElement.style.setProperty("--app-height", `${Math.round(h)}px`);
+    }
+  }
+  syncViewportHeight();
+  window.addEventListener("resize", syncViewportHeight);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncViewportHeight);
+  }
+
+  // Native Android Hardware Back Hook: returns true if an overlay/drawer/room was closed cleanly
+  window.__boopHandleBack = function () {
+    if (dom.emojiDrawer && !dom.emojiDrawer.classList.contains("hidden")) {
+      dom.emojiDrawer.classList.add("hidden");
+      if (dom.btnMoreEmoji) {
+        dom.btnMoreEmoji.classList.remove("open");
+        dom.btnMoreEmoji.setAttribute("aria-expanded", "false");
+      }
+      return true;
+    }
+    if (dom.themePop && !dom.themePop.classList.contains("hidden")) {
+      dom.themePop.classList.add("hidden");
+      return true;
+    }
+    if (dom.aiInviteModal && !dom.aiInviteModal.classList.contains("hidden")) {
+      dom.btnAiDecline.click();
+      return true;
+    }
+    if (dom.callModal && !dom.callModal.classList.contains("hidden")) {
+      if (!dom.callOutBtns.classList.contains("hidden")) dom.btnCancelCall.click();
+      else dom.btnDecline.click();
+      return true;
+    }
+    if (dom.roomModal && !dom.roomModal.classList.contains("hidden")) {
+      dom.roomModal.classList.add("hidden");
+      return true;
+    }
+    if (dom.meModal && !dom.meModal.classList.contains("hidden")) {
+      dom.meModal.classList.add("hidden");
+      return true;
+    }
+    if (dom.vLive && dom.vLive.classList.contains("active")) {
+      leaveCurrentRoom();
+      return true;
+    }
+    if (state.matching && dom.btnMatch) {
+      dom.btnMatch.click();
+      return true;
+    }
+    return false;
+  };
 
   bootTransport();
 })();
