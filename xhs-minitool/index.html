@@ -31,6 +31,7 @@
       </div>
 
       <div class="header-tools">
+        <button type="button" id="btn-fav-drawer" class="tool-chip" aria-label="我的收藏">收藏</button>
         <button type="button" id="btn-theme" class="tool-chip" aria-label="切换配色">换色</button>
         <button type="button" id="btn-poster" class="tool-chip tool-chip-accent">纪念卡</button>
       </div>
@@ -60,7 +61,8 @@
           <div class="peer-ident">
             <span class="peer-dot" id="peer-dot"></span>
             <span class="peer-name" id="peer-name">灵感搭子 · 小噗</span>
-            <span class="persona-pill" id="btn-persona">切换搭子</span>
+            <span class="persona-pill" id="btn-persona">寻觅最契合</span>
+            <button type="button" class="persona-pill fav-star-btn" id="btn-fav-peer">☆ 收藏</button>
           </div>
           <span class="hesitate-pill hidden" id="peer-hesitate">对方正在斟酌改字...</span>
         </div>
@@ -135,6 +137,17 @@
         </div>
       </div>
     </section>
+
+    <div id="fav-modal" class="modal-mask hidden" role="dialog" aria-label="我收藏的同频搭子">
+      <div class="poster-sheet">
+        <div class="sheet-head">
+          <span class="sheet-title" id="fav-sheet-title">收藏的同频搭子</span>
+          <button type="button" id="btn-close-fav" class="tool-chip">关闭</button>
+        </div>
+        <div class="fav-list-box" id="fav-list-box"></div>
+        <div class="poster-tip">点击已收藏的搭子即可立即连线对聊</div>
+      </div>
+    </div>
 
     <div id="poster-modal" class="modal-mask hidden" role="dialog" aria-label="生成噗噗纪念卡">
       <div class="poster-sheet">

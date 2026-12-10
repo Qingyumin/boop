@@ -143,6 +143,7 @@
           <div class="mode-seg" role="tablist" aria-label="视图切换">
             <button type="button" class="mode-seg-btn active" data-lobby-mode="graph">星图</button>
             <button type="button" class="mode-seg-btn" data-lobby-mode="list">列表</button>
+            <button type="button" class="mode-seg-btn" data-lobby-mode="fav" id="btn-tab-fav">收藏</button>
           </div>
           <div class="mode-seg" id="lobby-chat-mode-seg" role="tablist" aria-label="聊天模式偏好">
             <button type="button" class="mode-seg-btn active" data-pref-chat-mode="boop" title="回车翻篇不留痕">噗噗</button>
@@ -160,19 +161,19 @@
         <div id="graph-selected-card" class="graph-node-card hidden"></div>
       </div>
 
-      <!-- Mode B: Clean Card List -->
+      <!-- Mode B & C: Clean Card List & Saved Favorites -->
       <div id="lobby-list-wrap" class="lobby-body hidden">
         <div id="people-list" class="people-stack"></div>
 
         <div id="saved-section" class="hidden">
-          <div class="section-cap">常聊</div>
+          <div class="section-cap" id="saved-section-cap">收藏的伙伴</div>
           <div id="saved-list" class="people-stack" style="margin-top:8px;"></div>
         </div>
       </div>
 
       <footer class="lobby-footer">
         <button id="btn-quick-match" type="button" class="btn-primary" style="height:46px;">
-          <span id="match-label">随机噗噗</span>
+          <span id="match-label">寻觅最契合</span>
         </button>
         <button id="btn-open-room-sheet" type="button" class="btn-ghost" style="height:46px;">房间号</button>
       </footer>

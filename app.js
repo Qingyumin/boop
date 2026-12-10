@@ -902,14 +902,37 @@
   }
 
   // =========================================================================
-  // STATE & PERSISTENCE (Auto GPS Coordinates + Theme + Capsules)
+  // STATE & PERSISTENCE (Auto GPS Coordinates + Theme + Capsules + Favorites)
   // =========================================================================
+  const simpZh = (s) => (Engine && typeof Engine.toSimplifiedZh === "function" ? Engine.toSimplifiedZh(String(s || "")) : String(s || ""));
+
   function loadSavedTags() {
     try {
       const t = JSON.parse(localStorage.getItem(storePrefix + "tags") || "null");
-      if (Array.isArray(t) && t.length) return t.slice(0, 10);
+      if (Array.isArray(t) && t.length) return t.map((x) => simpZh(x)).slice(0, 10);
     } catch (_) {}
     return ["INFP", "落日飞车", "绝命毒师", "塞尔达", "羽毛球"];
+  }
+
+  function loadSavedFavorites() {
+    try {
+      const favs = JSON.parse(localStorage.getItem(storePrefix + "favorites") || "[]");
+      if (Array.isArray(favs)) {
+        return favs.map((f) => ({
+          ...f,
+          peerAlias: simpZh(f.peerAlias || "常聊伙伴"),
+          peerLoc: simpZh(f.peerLoc || ""),
+          peerTags: Array.isArray(f.peerTags) ? f.peerTags.map((t) => simpZh(t)) : []
+        }));
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveFavorites() {
+    try {
+      localStorage.setItem(storePrefix + "favorites", JSON.stringify((state.favorites || []).slice(0, 40)));
+    } catch (_) {}
   }
 
   function loadSavedNum(key) {
@@ -928,15 +951,16 @@
     roomChatMode: localStorage.getItem(storePrefix + "pref_chat_mode") || "boop",
     chatHistory: [],
     peerUid: "",
+    peerLoc: "",
     uid: localStorage.getItem(storePrefix + "uid") || "",
     authToken: localStorage.getItem(storePrefix + "token") || "",
-    alias: localStorage.getItem(storePrefix + "alias") || "",
-    gender: localStorage.getItem(storePrefix + "gender") || "男生",
-    province: localStorage.getItem(storePrefix + "province") || "",
-    city: localStorage.getItem(storePrefix + "city") || "",
+    alias: simpZh(localStorage.getItem(storePrefix + "alias") || ""),
+    gender: simpZh(localStorage.getItem(storePrefix + "gender") || "男生"),
+    province: simpZh(localStorage.getItem(storePrefix + "province") || ""),
+    city: simpZh(localStorage.getItem(storePrefix + "city") || ""),
     lat: loadSavedNum("lat"),
     lng: loadSavedNum("lng"),
-    locLabel: localStorage.getItem(storePrefix + "loc_label") || "",
+    locLabel: simpZh(localStorage.getItem(storePrefix + "loc_label") || ""),
     locSource: localStorage.getItem(storePrefix + "loc_source") || "",
     avatar: localStorage.getItem(storePrefix + "avatar") || "av_cat",
     tags: loadSavedTags(),
@@ -944,9 +968,12 @@
     activeEditDim: "persona",
     filterTag: "",
     matching: false,
+    spotlightIdx: 0,
+    spotlightUid: "",
     onlineTotal: 1,
     peers: [],
     bonds: [],
+    favorites: loadSavedFavorites(),
     activeCallId: null,
     activeCallPeer: null,
     roomCode: "",
@@ -1027,7 +1054,9 @@
     lobbyListWrap: $("lobby-list-wrap"),
     peopleList: $("people-list"),
     savedSection: $("saved-section"),
+    savedSectionCap: $("saved-section-cap"),
     savedList: $("saved-list"),
+    btnTabFav: $("btn-tab-fav"),
     btnQuickMatch: $("btn-quick-match"),
     matchLabel: $("match-label"),
     btnOpenRoomSheet: $("btn-open-room-sheet"),
@@ -1132,12 +1161,13 @@
   // REAL GPS + IP FALLBACK + CHINESE REVERSE GEOCODING (Zero Manual Dropdowns!)
   // =========================================================================
   function cleanZhPlace(str) {
-    return String(str || "")
+    return simpZh(String(str || ""))
       .replace(/(维吾尔自治区|回族自治区|壮族自治区|自治区|特别行政区|省|市)$/u, "")
       .trim();
   }
 
   function updateLocationBadges() {
+    state.locLabel = simpZh(state.locLabel);
     const label = state.locLabel || "零定位·星球漫游";
     if (dom.obLocText) dom.obLocText.textContent = label;
     if (dom.editLocText) dom.editLocText.textContent = label;
@@ -1148,15 +1178,15 @@
 
   async function reverseGeocodeZh(lat, lng) {
     try {
-      const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=zh`);
+      const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=zh-cn`);
       if (!r.ok) return "";
       const d = await r.json();
       const city = cleanZhPlace(d.city || d.principalSubdivision || "");
-      const district = String(d.locality || "").trim();
+      const district = simpZh(String(d.locality || "").trim());
       if (city && district && district !== city && !district.includes(city)) {
-        return `${city}·${district}`;
+        return simpZh(`${city}·${district}`);
       }
-      return city || district || "";
+      return simpZh(city || district || "");
     } catch (_) {
       return "";
     }
@@ -1643,8 +1673,8 @@
     document.querySelectorAll("[data-pref-chat-mode]").forEach((b) => {
       b.classList.toggle("active", b.dataset.prefChatMode === m);
     });
-    if (!state.matching && dom.matchLabel) {
-      dom.matchLabel.textContent = m === "chat" ? "随机畅聊" : "随机噗噗";
+    if (dom.matchLabel) {
+      dom.matchLabel.textContent = "寻觅最契合";
     }
     renderLobby();
   }
@@ -1723,22 +1753,25 @@
     b.classList.toggle("active", b.dataset.prefChatMode === state.prefChatMode);
   });
   if (dom.matchLabel) {
-    dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
+    dom.matchLabel.textContent = "寻觅最契合";
   }
 
   function setLobbyMode(mode) {
-    state.lobbyMode = mode;
-    localStorage.setItem(storePrefix + "lobby_mode", mode);
+    const m = ["graph", "list", "fav"].includes(mode) ? mode : "graph";
+    state.lobbyMode = m;
+    localStorage.setItem(storePrefix + "lobby_mode", m);
     document.querySelectorAll("[data-lobby-mode]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.lobbyMode === mode);
+      b.classList.toggle("active", b.dataset.lobbyMode === m);
     });
-    dom.lobbyGraphWrap.classList.toggle("hidden", mode !== "graph");
-    dom.lobbyListWrap.classList.toggle("hidden", mode !== "list");
-    if (mode === "graph") {
+    dom.lobbyGraphWrap.classList.toggle("hidden", m !== "graph");
+    dom.lobbyListWrap.classList.toggle("hidden", m === "graph");
+    if (m === "graph") {
       setTimeout(() => {
         forceGraph.resize();
         renderLobby();
       }, 20);
+    } else {
+      renderLobby();
     }
   }
   setLobbyMode(state.lobbyMode);
@@ -1981,15 +2014,15 @@
     const prev = state.cloudPeersMap.get(msg._from);
     state.cloudPeersMap.set(msg._from, {
       uid: msg._from,
-      alias: msg.alias || prev?.alias || "朋友",
-      gender: msg.gender || prev?.gender || "",
-      province: msg.province || "",
-      city: msg.city || "",
+      alias: simpZh(msg.alias || prev?.alias || "朋友"),
+      gender: simpZh(msg.gender || prev?.gender || ""),
+      province: simpZh(msg.province || ""),
+      city: simpZh(msg.city || ""),
       lat: typeof msg.lat === "number" ? msg.lat : (prev?.lat ?? null),
       lng: typeof msg.lng === "number" ? msg.lng : (prev?.lng ?? null),
-      locLabel: msg.locLabel || msg.city || prev?.locLabel || "",
+      locLabel: simpZh(msg.locLabel || msg.city || prev?.locLabel || ""),
       avatar: msg.avatar || prev?.avatar || "av_astro",
-      tags: Array.isArray(msg.tags) ? msg.tags : (prev?.tags || []),
+      tags: Array.isArray(msg.tags) ? msg.tags.map((t) => simpZh(t)) : (prev?.tags || []),
       presence: msg.presence || "idle",
       seenAt: Date.now()
     });
@@ -2286,16 +2319,92 @@
     }
   }
 
+  function upsertFavoritePeer(entry = {}) {
+    const peerAlias = simpZh(entry.peerAlias || state.peerAlias || "");
+    const peerUid = entry.peerUid || state.peerUid || "";
+    const channelPin = entry.channelPin || state.roomCode || "";
+    if (!peerAlias && !peerUid && !channelPin) return null;
+
+    const liveMatch = (state.peers || []).find((p) => (peerUid && p.uid === peerUid) || (peerAlias && simpZh(p.alias) === peerAlias));
+    const item = {
+      id: peerUid || (peerAlias ? `alias_${peerAlias}` : `pin_${channelPin}`),
+      peerUid: peerUid || liveMatch?.uid || "",
+      peerAlias: peerAlias || simpZh(liveMatch?.alias || "常聊伙伴"),
+      peerAvatar: entry.peerAvatar || state.peerAvatar || liveMatch?.avatar || "av_astro",
+      peerGender: simpZh(entry.peerGender || liveMatch?.gender || ""),
+      peerLoc: simpZh(entry.peerLoc || state.peerLoc || liveMatch?.locLabel || liveMatch?.city || ""),
+      peerTags: (entry.peerTags && entry.peerTags.length ? entry.peerTags : (state.peerTags && state.peerTags.length ? state.peerTags : (liveMatch?.tags || []))).map((t) => simpZh(t)).slice(0, 6),
+      channelPin: channelPin || "",
+      savedAt: entry.savedAt || Date.now()
+    };
+
+    const idx = state.favorites.findIndex((f) =>
+      (item.peerUid && f.peerUid && f.peerUid === item.peerUid) ||
+      (item.peerAlias && f.peerAlias === item.peerAlias) ||
+      (item.channelPin && f.channelPin && f.channelPin === item.channelPin)
+    );
+    if (idx >= 0) {
+      const prev = state.favorites[idx];
+      state.favorites[idx] = {
+        ...prev,
+        ...item,
+        peerUid: item.peerUid || prev.peerUid,
+        peerLoc: item.peerLoc || prev.peerLoc,
+        peerTags: item.peerTags.length ? item.peerTags : (prev.peerTags || []),
+        channelPin: item.channelPin || prev.channelPin
+      };
+    } else {
+      state.favorites.unshift(item);
+    }
+    saveFavorites();
+    return item;
+  }
+
+  function syncBondsIntoFavorites(bonds = []) {
+    if (!Array.isArray(bonds)) return;
+    let changed = false;
+    for (const b of bonds) {
+      if (!b || (!b.peerAlias && !b.channelPin)) continue;
+      const exists = state.favorites.some((f) =>
+        (b.peerUid && f.peerUid === b.peerUid) ||
+        (b.peerAlias && f.peerAlias === simpZh(b.peerAlias)) ||
+        (b.channelPin && f.channelPin === b.channelPin)
+      );
+      if (!exists) {
+        state.favorites.push({
+          id: b.peerUid || `pin_${b.channelPin}`,
+          peerUid: b.peerUid || "",
+          peerAlias: simpZh(b.peerAlias || "常聊好友"),
+          peerAvatar: b.peerAvatar || "av_astro",
+          peerGender: "",
+          peerLoc: simpZh(b.peerLoc || ""),
+          peerTags: Array.isArray(b.peerTags) && b.peerTags.length ? b.peerTags.map((t) => simpZh(t)) : (b.sharedTag ? [simpZh(b.sharedTag)] : []),
+          channelPin: b.channelPin || "",
+          savedAt: b.lastActiveAt || Date.now()
+        });
+        changed = true;
+      }
+    }
+    if (changed) saveFavorites();
+  }
+
   function finalizeCloudBond() {
     sound.chime();
     fx.play("firework", "fullscreen");
     const saved = JSON.parse(localStorage.getItem(storePrefix + "bonds") || "[]");
     if (!saved.some((b) => b.channelPin === state.roomCode)) {
-      saved.unshift({ channelPin: state.roomCode, peerAlias: state.peerAlias || "常聊好友", peerAvatar: state.peerAvatar, peerOnline: true });
+      saved.unshift({ channelPin: state.roomCode, peerUid: state.peerUid, peerAlias: simpZh(state.peerAlias || "常聊好友"), peerAvatar: state.peerAvatar, peerOnline: true });
       localStorage.setItem(storePrefix + "bonds", JSON.stringify(saved.slice(0, 20)));
     }
     state.bonds = saved;
-    toast(`已互存常聊 #${state.roomCode}`);
+    upsertFavoritePeer({
+      peerUid: state.peerUid,
+      peerAlias: state.peerAlias,
+      peerAvatar: state.peerAvatar,
+      peerTags: state.peerTags,
+      channelPin: state.roomCode
+    });
+    toast(`已加入「收藏」并互存常聊 #${state.roomCode}`);
   }
 
   // =========================================================================
@@ -2362,13 +2471,13 @@
         const u = msg.user;
         state.uid = u.uid;
         state.authToken = u.authToken;
-        state.alias = u.alias;
-        if (u.gender) state.gender = u.gender;
+        state.alias = simpZh(u.alias);
+        if (u.gender) state.gender = simpZh(u.gender);
         if (typeof u.lat === "number" && state.lat === null) state.lat = u.lat;
         if (typeof u.lng === "number" && state.lng === null) state.lng = u.lng;
-        if (u.locLabel && !state.locLabel) state.locLabel = u.locLabel;
+        if (u.locLabel && !state.locLabel) state.locLabel = simpZh(u.locLabel);
         if (u.avatar) state.avatar = u.avatar;
-        if (Array.isArray(u.tags) && u.tags.length) state.tags = u.tags;
+        if (Array.isArray(u.tags) && u.tags.length) state.tags = u.tags.map((t) => simpZh(t));
         saveLocalProfile();
         updateLocationBadges();
         // If browser already acquired fresher GPS coordinates than DB, push them seamlessly
@@ -2400,8 +2509,17 @@
 
       case "lobby_snapshot":
         state.onlineTotal = msg.onlineTotal || 1;
-        state.peers = msg.peers || [];
+        state.peers = (msg.peers || []).map((p) => ({
+          ...p,
+          alias: simpZh(p.alias),
+          gender: simpZh(p.gender || ""),
+          province: simpZh(p.province || ""),
+          city: simpZh(p.city || ""),
+          locLabel: simpZh(p.locLabel || p.city || ""),
+          tags: Array.isArray(p.tags) ? p.tags.map((t) => simpZh(t)) : []
+        }));
         state.bonds = msg.bonds || [];
+        syncBondsIntoFavorites(state.bonds);
         renderLobby();
         break;
 
@@ -2440,13 +2558,13 @@
         break;
 
       case "matching_radar":
-        state.matching = true;
-        dom.matchLabel.textContent = "匹配中 · 点击取消";
+        state.matching = false;
+        dom.matchLabel.textContent = "寻觅最契合";
         break;
 
       case "match_cancelled":
         state.matching = false;
-        dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
+        dom.matchLabel.textContent = "寻觅最契合";
         break;
 
       case "room_joined": {
@@ -2454,7 +2572,7 @@
         dom.callModal.classList.add("hidden");
         dom.aiInviteModal.classList.add("hidden");
         state.matching = false;
-        dom.matchLabel.textContent = state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗";
+        dom.matchLabel.textContent = "寻觅最契合";
 
         state.roomCode = msg.roomCode;
         state.seat = msg.seat;
@@ -2462,9 +2580,10 @@
         const peer = msg.roster && msg.roster[pSeat];
         state.peerOnline = Boolean(peer && peer.online);
         state.peerUid = peer?.uid || "";
-        state.peerAlias = peer?.alias || "";
+        state.peerAlias = simpZh(peer?.alias || "");
+        state.peerLoc = simpZh(peer?.locLabel || peer?.city || "");
         state.peerAvatar = peer?.avatar || "av_astro";
-        state.peerTags = peer?.tags || [];
+        state.peerTags = Array.isArray(peer?.tags) ? peer.tags.map((t) => simpZh(t)) : [];
         state.aiMyConsent = false;
         setAiUiActive(false);
 
@@ -2488,9 +2607,10 @@
         const peer = msg.roster && msg.roster[pSeat];
         state.peerOnline = Boolean(peer && peer.online);
         if (peer?.uid) state.peerUid = peer.uid;
-        state.peerAlias = peer?.alias || "";
+        state.peerAlias = simpZh(peer?.alias || "");
+        if (peer?.locLabel || peer?.city) state.peerLoc = simpZh(peer.locLabel || peer.city);
         if (peer?.avatar) state.peerAvatar = peer.avatar;
-        state.peerTags = peer?.tags || [];
+        state.peerTags = Array.isArray(peer?.tags) ? peer.tags.map((t) => simpZh(t)) : [];
         updatePeerHeader();
         if (state.peerOnline && msg.event === "joined") {
           sound.chime();
@@ -2587,12 +2707,28 @@
           sound.chime();
           fx.play("firework", "fullscreen");
           dom.btnKeep.classList.add("active");
+          upsertFavoritePeer({
+            peerUid: state.peerUid,
+            peerAlias: state.peerAlias,
+            peerAvatar: state.peerAvatar,
+            peerLoc: state.peerLoc,
+            peerTags: state.peerTags,
+            channelPin: msg.permanentPin || state.roomCode
+          });
           toast(`已互存常聊 #${msg.permanentPin}`);
         } else if (msg.fromSeat === state.seat) {
           dom.btnKeep.classList.add("active");
-          toast("已点亮收藏，等对方点亮");
+          upsertFavoritePeer({
+            peerUid: state.peerUid,
+            peerAlias: state.peerAlias,
+            peerAvatar: state.peerAvatar,
+            peerLoc: state.peerLoc,
+            peerTags: state.peerTags,
+            channelPin: state.roomCode
+          });
+          toast("已加入「收藏」列表，点亮常聊");
         } else {
-          toast(`${msg.fromAlias} 点亮了收藏`);
+          toast(`${simpZh(msg.fromAlias)} 收藏了你`);
         }
         break;
 
@@ -2636,11 +2772,17 @@
       `)
     ].join("");
 
-    // Always compute exact local GPS distance if coordinates available
+    // Always compute exact local GPS distance if coordinates available + normalize Simplified Chinese
     const enrichedPeers = state.peers.map((p) => {
       const res = Engine.computeSocialDistance(state, p);
       return {
         ...p,
+        alias: simpZh(p.alias),
+        gender: simpZh(p.gender || ""),
+        province: simpZh(p.province || ""),
+        city: simpZh(p.city || ""),
+        locLabel: simpZh(p.locLabel || p.city || ""),
+        tags: Array.isArray(p.tags) ? p.tags.map((t) => simpZh(t)) : [],
         distance: typeof p.distance === "number" ? p.distance : res.distance,
         distanceLabel: p.distanceLabel || res.distanceLabel,
         geoKm: res.geoKm !== null ? res.geoKm : p.geoKm,
@@ -2654,10 +2796,85 @@
       ? enrichedPeers.filter((p) => (p.tags || []).includes(state.filterTag))
       : enrichedPeers;
 
+    // Update Favorites Tab Counter cleanly if user has saved peers
+    syncBondsIntoFavorites(state.bonds);
+    if (dom.btnTabFav) {
+      dom.btnTabFav.textContent = state.favorites.length > 0 ? `收藏 ${state.favorites.length}` : "收藏";
+    }
+
     // 1. Update Scalable Orbiting Star Graph (Top-10 Avatars + 11+ Star Dots)
     forceGraph.syncPeers(state, visiblePeers);
 
-    // 2. Update Clean Card List
+    // 2. If in Favorites Mode ("fav"), show Saved Favorites List with Live Online / Busy / Offline Status
+    if (state.lobbyMode === "fav") {
+      dom.peopleList.classList.add("hidden");
+      dom.savedSection.classList.remove("hidden");
+      if (dom.savedSectionCap) {
+        dom.savedSectionCap.textContent = `我收藏的同频伙伴 (${state.favorites.length})`;
+      }
+      if (state.favorites.length === 0) {
+        dom.savedList.innerHTML = `
+          <div class="solo-card">
+            <h2>还没有收藏的伙伴</h2>
+            <p>在对聊房间点击右上角「收藏」，即可在这里随时查看对方是否在线并一键呼叫</p>
+          </div>
+        `;
+      } else {
+        dom.savedList.innerHTML = state.favorites.map((f) => {
+          const livePeer = enrichedPeers.find((p) =>
+            (f.peerUid && p.uid === f.peerUid) ||
+            (f.peerAlias && p.alias === simpZh(f.peerAlias))
+          );
+          const isOnline = Boolean(livePeer);
+          const isBusy = Boolean(livePeer && livePeer.presence === "in_room");
+          const alias = simpZh(livePeer?.alias || f.peerAlias || "常聊伙伴");
+          const avatar = livePeer?.avatar || f.peerAvatar || "av_astro";
+          const locArea = simpZh(livePeer?.locLabel || livePeer?.city || f.peerLoc || "");
+          const distStr = livePeer?.geoText ? `相距 ${livePeer.geoText}` : "";
+          const statusStr = isOnline ? (isBusy ? "在聊中" : "在线") : "离线";
+          const metaStr = [locArea, distStr].filter(Boolean).join(" · ");
+          const tags = (livePeer?.tags && livePeer.tags.length ? livePeer.tags : (f.peerTags || [])).slice(0, 4);
+          const caps = tags.map((t) => {
+            const hit = state.tags.includes(t);
+            return `<span class="mini-cap ${hit ? "match" : ""}">#${esc(simpZh(t))}</span>`;
+          }).join("");
+
+          return `
+            <div class="person-row">
+              <div class="person-left">
+                <img class="avatar-sm" src="${Engine.resolveAvatarUrl(avatar)}" alt="" />
+                <div class="person-info">
+                  <div class="person-head" style="flex-wrap:wrap;">
+                    <span class="dot ${isOnline && !isBusy ? "" : "off"}"></span>
+                    <span class="person-name">${esc(alias)}</span>
+                    <span class="match-score-pill">${esc(statusStr)}</span>
+                    ${f.channelPin ? `<span class="mini-cap">#${esc(f.channelPin)}</span>` : ""}
+                  </div>
+                  ${metaStr ? `<div class="person-loc">${esc(metaStr)}</div>` : ""}
+                  ${caps ? `<div class="person-pills">${caps}</div>` : ""}
+                </div>
+              </div>
+              <div class="fav-actions">
+                ${isOnline && livePeer?.uid ? `
+                  <button type="button" class="btn-boop ${isBusy ? "busy" : ""}" data-call-uid="${esc(livePeer.uid)}" ${isBusy ? "disabled" : ""}>
+                    ${isBusy ? "在聊" : (state.prefChatMode === "chat" ? "畅聊" : "噗噗")}
+                  </button>
+                ` : (f.channelPin ? `
+                  <button type="button" class="btn-ghost" style="height:34px;padding:0 12px;font-size:12px;" data-rejoin-pin="${esc(f.channelPin)}">常聊房</button>
+                ` : "")}
+                <button type="button" class="btn-unfav" data-remove-fav="${esc(f.id || f.peerUid || f.peerAlias)}" title="取消收藏">×</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      return;
+    }
+
+    // 3. Otherwise ("list" or background of "graph"), show Online People List
+    dom.peopleList.classList.remove("hidden");
+    dom.savedSection.classList.add("hidden");
+
     if (visiblePeers.length === 0) {
       dom.peopleList.innerHTML = `
         <div class="solo-card">
@@ -2669,16 +2886,17 @@
     } else {
       dom.peopleList.innerHTML = visiblePeers.map((p) => {
         const busy = p.presence === "in_room";
+        const isSpot = state.spotlightUid && p.uid === state.spotlightUid;
         const peerWeights = Engine.getCapsuleWeights(p.tags || []);
-        const locArea = p.locLabel || p.city || "";
+        const locArea = simpZh(p.locLabel || p.city || "");
         const distStr = p.geoText ? `相距 ${p.geoText}` : "";
-        const locStr = [p.gender && p.gender !== "保密" ? p.gender : "", locArea, distStr].filter(Boolean).join(" · ");
+        const locStr = [p.gender && p.gender !== "保密" ? simpZh(p.gender) : "", locArea, distStr].filter(Boolean).join(" · ");
         const caps = (p.tags || []).slice(0, 5).map((t, idx) => {
           const hit = state.tags.includes(t);
-          return `<span class="mini-cap ${hit ? "match" : ""}">${esc(t)} ${peerWeights[idx] || ""}%</span>`;
+          return `<span class="mini-cap ${hit ? "match" : ""}">${esc(simpZh(t))} ${peerWeights[idx] || ""}%</span>`;
         }).join("");
         return `
-          <div class="person-row">
+          <div class="person-row ${isSpot ? "spotlight" : ""}" data-peer-card-uid="${esc(p.uid)}">
             <div class="person-left">
               <img class="avatar-sm" src="${Engine.resolveAvatarUrl(p.avatar)}" alt="" />
               <div class="person-info">
@@ -2697,22 +2915,6 @@
           </div>
         `;
       }).join("");
-    }
-
-    if (state.bonds && state.bonds.length > 0) {
-      dom.savedSection.classList.remove("hidden");
-      dom.savedList.innerHTML = state.bonds.map((b) => `
-        <div class="person-row">
-          <div class="person-head">
-            <span class="dot ${b.peerOnline ? "" : "off"}"></span>
-            <span class="person-name">${esc(b.peerAlias)}</span>
-            <span class="mini-cap">#${esc(b.channelPin)}</span>
-          </div>
-          <button type="button" class="btn-ghost" style="height:36px;" data-rejoin-pin="${esc(b.channelPin)}">进入</button>
-        </div>
-      `).join("");
-    } else {
-      dom.savedSection.classList.add("hidden");
     }
   }
 
@@ -2854,6 +3056,21 @@
       return;
     }
 
+    const unfavBtn = e.target.closest("[data-remove-fav]");
+    if (unfavBtn) {
+      sound.tick(460);
+      const targetKey = unfavBtn.dataset.removeFav;
+      state.favorites = state.favorites.filter((f) =>
+        (f.id || f.peerUid || f.peerAlias) !== targetKey &&
+        f.peerUid !== targetKey &&
+        f.peerAlias !== targetKey
+      );
+      saveFavorites();
+      renderLobby();
+      toast("已移出收藏列表");
+      return;
+    }
+
     const callBtn = e.target.closest("[data-call-uid]");
     if (callBtn && !callBtn.disabled) {
       sound.ensure();
@@ -2953,21 +3170,74 @@
     state.activeCallId = null;
   });
 
+  // Issue ①: Replace passive/unannounced random room queue with Instant Best-Match Spotlight ("寻觅最契合")
   dom.btnQuickMatch.addEventListener("click", () => {
     sound.ensure();
-    if (state.mode === "ws") {
-      wsSend({
-        type: state.matching ? "cancel_match" : "match_stranger",
-        focusTag: state.filterTag || null,
-        chatMode: state.prefChatMode
-      });
-    } else {
-      state.matching = !state.matching;
-      dom.matchLabel.textContent = state.matching
-        ? "匹配中 · 点击取消"
-        : (state.prefChatMode === "chat" ? "随机畅聊" : "随机噗噗");
-      announceCloudPresence();
+    sound.tick(580);
+
+    const enriched = state.peers.map((p) => {
+      const res = Engine.computeSocialDistance(state, p);
+      return {
+        ...p,
+        alias: simpZh(p.alias),
+        gender: simpZh(p.gender || ""),
+        locLabel: simpZh(p.locLabel || p.city || ""),
+        tags: Array.isArray(p.tags) ? p.tags.map((t) => simpZh(t)) : [],
+        distance: typeof p.distance === "number" ? p.distance : res.distance,
+        geoKm: res.geoKm !== null ? res.geoKm : p.geoKm,
+        geoText: res.geoText || p.geoText || "",
+        resonanceScore: p.resonanceScore || res.score,
+        sharedTags: p.sharedTags || res.sharedTags
+      };
+    });
+
+    const pool = state.filterTag
+      ? enriched.filter((p) => (p.tags || []).includes(state.filterTag))
+      : enriched;
+
+    if (pool.length === 0) {
+      toast("当前暂无可推荐的在线伙伴，快邀朋友进来吧");
+      return;
     }
+
+    // Prefer idle peers with highest resonance & closest social distance
+    const sorted = [...pool].sort((a, b) => {
+      const aIdle = a.presence === "in_room" ? 1 : 0;
+      const bIdle = b.presence === "in_room" ? 1 : 0;
+      if (aIdle !== bIdle) return aIdle - bIdle;
+      if ((b.resonanceScore || 0) !== (a.resonanceScore || 0)) {
+        return (b.resonanceScore || 0) - (a.resonanceScore || 0);
+      }
+      return (a.distance ?? 0.5) - (b.distance ?? 0.5);
+    });
+
+    const topPool = sorted.slice(0, Math.min(5, sorted.length));
+    const picked = topPool[state.spotlightIdx % topPool.length];
+    state.spotlightIdx = (state.spotlightIdx + 1) % Math.max(1, topPool.length);
+    state.spotlightUid = picked.uid;
+
+    if (state.lobbyMode === "fav") {
+      setLobbyMode("graph");
+    }
+
+    if (state.lobbyMode === "graph") {
+      forceGraph.selectedUid = picked.uid;
+      forceGraph.onSelectPeer(picked);
+      dom.graphSelectedCard.classList.remove("shake");
+      void dom.graphSelectedCard.offsetWidth;
+      dom.graphSelectedCard.classList.add("shake");
+    } else {
+      renderLobby();
+      const cardEl = dom.peopleList.querySelector(`[data-peer-card-uid="${CSS.escape(picked.uid)}"]`);
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    const sharedHint = picked.sharedTags && picked.sharedTags.length
+      ? ` · 同好 #${picked.sharedTags[0]}`
+      : "";
+    toast(`✨ 为你寻得最契合伙伴：${picked.alias}（契合 ${picked.resonanceScore}%${sharedHint}）`);
   });
 
   // Edit My Profile Card Sheet
@@ -3251,12 +3521,22 @@
   });
 
   dom.btnKeep.addEventListener("click", () => {
-    if (state.mode === "ws") wsSend({ type: "keep_stranger" });
-    else {
-      dom.btnKeep.classList.add("active");
+    sound.tick(560);
+    dom.btnKeep.classList.add("active");
+    upsertFavoritePeer({
+      peerUid: state.peerUid,
+      peerAlias: state.peerAlias,
+      peerAvatar: state.peerAvatar,
+      peerLoc: state.peerLoc,
+      peerTags: state.peerTags,
+      channelPin: state.roomCode
+    });
+    if (state.mode === "ws") {
+      wsSend({ type: "keep_stranger" });
+    } else {
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "keep", alias: state.alias });
       if (state.cloudKeepPeer) finalizeCloudBond();
-      else toast("已点亮收藏，等对方点亮");
+      else toast("已加入「收藏」列表，可在大厅随时查看在线状态");
     }
   });
 

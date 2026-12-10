@@ -22,6 +22,9 @@
     {
       id: "warm",
       name: "灵感搭子 · 小噗",
+      score: 96,
+      tags: "INFP · 落日飞车 · 治愈电台",
+      status: "在线",
       greet: "嗨！这里是糖果粉树洞电台～在下方随便敲几个字，体验「没有发送键」的实时共鸣吧！",
       replies: [
         "看到你一个字一个字敲出来，比直接收到冷冰冰的消息有温度多了～",
@@ -34,6 +37,9 @@
     {
       id: "cat",
       name: "夜猫电台 · 喵呜",
+      score: 94,
+      tags: "深夜歌单 · 独立电影 · 猫系慢热",
+      status: "在线",
       greet: "喵～这里是安静治愈的树洞角落，敲完点「翻篇」就像把心事吹进晚风里！",
       replies: [
         "喵呜～拍拍你的脑袋，今天所有的疲惫都在翻篇这一刻清零啦！",
@@ -45,6 +51,9 @@
     {
       id: "spark",
       name: "脑洞星人 · 奇奇",
+      score: 92,
+      tags: "ENFP · 科幻漫游 · 奇思妙想",
+      status: "在线",
       greet: "叮！灵感信号已接通～也可以点上方「同屏双人对噗」，和身边的朋友面对面玩！",
       replies: [
         "脑洞雷达瞬间亮灯！顺着这个思路往下想，说不定会诞生超酷的故事！",
@@ -94,6 +103,7 @@
     lastSelfSentence: "",
     lastPeerSentence: PERSONAS[0].greet,
     streamItems: [],
+    favIds: ["warm"],
     boopCount: 0,
     aiTypingTimer: null,
     aiRespondDebounce: null,
@@ -112,6 +122,7 @@
     fxCanvas: $("fx-canvas"),
     floatLayer: $("float-layer"),
     statusSub: $("status-sub"),
+    btnFavDrawer: $("btn-fav-drawer"),
     btnTheme: $("btn-theme"),
     btnPoster: $("btn-poster"),
     playModeGroup: $("play-mode-group"),
@@ -121,6 +132,7 @@
     peerCard: $("peer-card"),
     peerName: $("peer-name"),
     btnPersona: $("btn-persona"),
+    btnFavPeer: $("btn-fav-peer"),
     peerHesitate: $("peer-hesitate"),
     peerGhost: $("peer-ghost"),
     peerLiveText: $("peer-live-text"),
@@ -141,6 +153,10 @@
     selfInput: $("self-input"),
     charCount: $("char-count"),
     btnFlip: $("btn-flip"),
+    favModal: $("fav-modal"),
+    favSheetTitle: $("fav-sheet-title"),
+    btnCloseFav: $("btn-close-fav"),
+    favListBox: $("fav-list-box"),
     posterModal: $("poster-modal"),
     btnClosePoster: $("btn-close-poster"),
     posterCanvas: $("poster-canvas"),
@@ -243,6 +259,10 @@
         if (parsed.chatStyle === "boop" || parsed.chatStyle === "chat") {
           setChatStyle(parsed.chatStyle, true);
         }
+        if (Array.isArray(parsed.favIds)) {
+          state.favIds = parsed.favIds;
+          updateFavUi();
+        }
       }
     } catch (e) {}
   }
@@ -255,7 +275,8 @@
     try {
       serializedData = JSON.stringify({
         theme: state.theme,
-        chatStyle: state.chatStyle
+        chatStyle: state.chatStyle,
+        favIds: state.favIds
       });
     } catch (e) {
       return;
@@ -449,16 +470,95 @@
     if (mode === "duet") {
       dom.duetBRow.classList.remove("hidden");
       dom.btnPersona.classList.add("hidden");
+      if (dom.btnFavPeer) dom.btnFavPeer.classList.add("hidden");
       dom.peerName.textContent = "对面好友 · 座位 B";
       dom.peerLiveText.textContent = dom.duetBInput.value || "把手机平放在桌面，两个人上下分屏实时敲字对噗吧～";
       dom.statusSub.textContent = "同屏面对面双人对噗 · 零网络纯本地";
     } else {
       dom.duetBRow.classList.add("hidden");
       dom.btnPersona.classList.remove("hidden");
+      if (dom.btnFavPeer) dom.btnFavPeer.classList.remove("hidden");
       var p = PERSONAS[state.personaIdx];
       dom.peerName.textContent = p.name;
       dom.peerLiveText.textContent = p.greet;
       dom.statusSub.textContent = "逐字看见彼此呼吸 · 敲完翻篇不留负担";
+      updateFavUi();
+    }
+  }
+
+  function updateFavUi() {
+    var cur = PERSONAS[state.personaIdx];
+    var isFav = cur && state.favIds.indexOf(cur.id) !== -1;
+    if (dom.btnFavPeer) {
+      dom.btnFavPeer.textContent = isFav ? "★ 已收藏" : "☆ 收藏";
+      if (isFav) dom.btnFavPeer.classList.add("active");
+      else dom.btnFavPeer.classList.remove("active");
+    }
+    if (dom.btnFavDrawer) {
+      dom.btnFavDrawer.textContent = state.favIds.length > 0 ? "收藏 " + state.favIds.length : "收藏";
+    }
+  }
+
+  function renderFavModalList() {
+    if (!dom.favListBox) return;
+    if (dom.favSheetTitle) {
+      dom.favSheetTitle.textContent = "收藏的同频搭子 (" + state.favIds.length + ")";
+    }
+    dom.favListBox.innerHTML = "";
+    if (state.favIds.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "poster-tip";
+      empty.textContent = "还没有收藏的搭子，点击卡片上方「☆ 收藏」即可添加～";
+      dom.favListBox.appendChild(empty);
+      return;
+    }
+    for (var i = 0; i < state.favIds.length; i++) {
+      var fid = state.favIds[i];
+      var p = null;
+      for (var j = 0; j < PERSONAS.length; j++) {
+        if (PERSONAS[j].id === fid) { p = PERSONAS[j]; break; }
+      }
+      if (!p) continue;
+      var row = document.createElement("div");
+      row.className = "fav-item-row";
+
+      var left = document.createElement("div");
+      left.className = "fav-item-left";
+      var head = document.createElement("div");
+      head.className = "fav-item-head";
+      var nameSpan = document.createElement("span");
+      nameSpan.className = "fav-item-name";
+      nameSpan.textContent = p.name;
+      var badge = document.createElement("span");
+      badge.className = "fav-status-badge";
+      badge.textContent = "🟢 " + p.status + " · 契合 " + p.score + "%";
+      head.appendChild(nameSpan);
+      head.appendChild(badge);
+
+      var sub = document.createElement("div");
+      sub.className = "fav-item-sub";
+      sub.textContent = p.tags;
+      left.appendChild(head);
+      left.appendChild(sub);
+
+      var ops = document.createElement("div");
+      ops.className = "fav-item-ops";
+      var callBtn = document.createElement("button");
+      callBtn.type = "button";
+      callBtn.className = "fav-call-btn";
+      callBtn.setAttribute("data-call-fav", p.id);
+      callBtn.textContent = state.chatStyle === "chat" ? "畅聊" : "噗噗";
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "fav-del-btn";
+      delBtn.setAttribute("data-del-fav", p.id);
+      delBtn.textContent = "×";
+      ops.appendChild(callBtn);
+      ops.appendChild(delBtn);
+
+      row.appendChild(left);
+      row.appendChild(ops);
+      dom.favListBox.appendChild(row);
     }
   }
 
@@ -729,8 +829,78 @@
       dom.peerName.textContent = p.name;
       dom.peerLiveText.textContent = p.greet;
       state.lastPeerSentence = p.greet;
-      showToast("已切换：" + p.name);
+      updateFavUi();
+      showToast("✨ 已为你寻得最契合搭子：" + p.name + "（契合 " + p.score + "%）");
     });
+
+    if (dom.btnFavPeer) {
+      dom.btnFavPeer.addEventListener("click", function () {
+        ensureAudio();
+        playTone(610, 0.07, "triangle");
+        var cur = PERSONAS[state.personaIdx];
+        if (!cur) return;
+        var idx = state.favIds.indexOf(cur.id);
+        if (idx === -1) {
+          state.favIds.unshift(cur.id);
+          showToast("已加入「收藏」列表，随时查看在线状态");
+        } else {
+          state.favIds.splice(idx, 1);
+          showToast("已取消收藏 " + cur.name);
+        }
+        updateFavUi();
+        saveXhsPrefs();
+      });
+    }
+
+    if (dom.btnFavDrawer && dom.favModal) {
+      dom.btnFavDrawer.addEventListener("click", function () {
+        ensureAudio();
+        playTone(540, 0.06, "sine");
+        renderFavModalList();
+        dom.favModal.classList.remove("hidden");
+      });
+    }
+
+    if (dom.btnCloseFav && dom.favModal) {
+      dom.btnCloseFav.addEventListener("click", function () {
+        dom.favModal.classList.add("hidden");
+      });
+    }
+
+    if (dom.favListBox) {
+      dom.favListBox.addEventListener("click", function (e) {
+        var target = e.target;
+        if (!target || !target.getAttribute) return;
+        var callId = target.getAttribute("data-call-fav");
+        if (callId) {
+          ensureAudio();
+          playTone(660, 0.08, "triangle");
+          for (var i = 0; i < PERSONAS.length; i++) {
+            if (PERSONAS[i].id === callId) {
+              state.personaIdx = i;
+              setPlayMode("ai");
+              dom.peerName.textContent = PERSONAS[i].name;
+              dom.peerLiveText.textContent = PERSONAS[i].greet;
+              state.lastPeerSentence = PERSONAS[i].greet;
+              updateFavUi();
+              dom.favModal.classList.add("hidden");
+              showToast("已连线收藏搭子：" + PERSONAS[i].name);
+              break;
+            }
+          }
+          return;
+        }
+        var delId = target.getAttribute("data-del-fav");
+        if (delId) {
+          var pos = state.favIds.indexOf(delId);
+          if (pos !== -1) state.favIds.splice(pos, 1);
+          updateFavUi();
+          renderFavModalList();
+          saveXhsPrefs();
+          showToast("已移出收藏列表");
+        }
+      });
+    }
 
     dom.moodGroup.addEventListener("click", function (e) {
       var btn = e.target;
@@ -956,6 +1126,7 @@
     window.addEventListener("resize", resizeFxCanvas);
   }
 
+  updateFavUi();
   bindEvents();
   initXhsStorage();
 })();

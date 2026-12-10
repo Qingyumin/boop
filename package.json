@@ -1,0 +1,14 @@
+{
+  "name": "boop",
+  "version": "8.7.0",
+  "description": "Boop · Honk-inspired real-time zero-send live typing app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "verify": "node verify-v6.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}
