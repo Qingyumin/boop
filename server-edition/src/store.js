@@ -11,6 +11,13 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { DatabaseSync } = require("node:sqlite");
+const distEngine = require("../public/distance-engine");
+
+function simp(str) {
+  return distEngine && typeof distEngine.toSimplifiedZh === "function"
+    ? distEngine.toSimplifiedZh(String(str || ""))
+    : String(str || "");
+}
 
 const DATA_DIR = path.join(__dirname, "..", "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -87,6 +94,22 @@ try {
   db.exec(`DELETE FROM bonds WHERE uid_a LIKE 'sim_%' OR uid_b LIKE 'sim_%';`);
 } catch (_) {}
 
+// One-time & boot-time normalization of any Traditional Chinese place names / aliases in SQLite (`鼓樓區` -> `鼓楼区`, `輝縣市` -> `辉县市`)
+try {
+  const allRows = db.prepare("SELECT uid, alias, province, city, loc_label, tags_json FROM users").all();
+  const updStmt = db.prepare("UPDATE users SET alias = ?, province = ?, city = ?, loc_label = ?, tags_json = ? WHERE uid = ?");
+  for (const r of allRows) {
+    const sAlias = simp(r.alias);
+    const sProv = simp(r.province);
+    const sCity = simp(r.city);
+    const sLoc = simp(r.loc_label);
+    const sTags = simp(r.tags_json);
+    if (sAlias !== r.alias || sProv !== r.province || sCity !== r.city || sLoc !== r.loc_label || sTags !== r.tags_json) {
+      updStmt.run(sAlias, sProv, sCity, sLoc, sTags, r.uid);
+    }
+  }
+} catch (_) {}
+
 const stmts = {
   getUser: db.prepare("SELECT * FROM users WHERE uid = ?"),
   insertUser: db.prepare(`
@@ -152,17 +175,17 @@ function getAuthenticatedUser(uid, authToken) {
   return {
     uid: row.uid,
     authToken: row.auth_token,
-    alias: row.alias,
-    gender: row.gender || "",
-    province: row.province || "",
-    city: row.city || "",
+    alias: simp(row.alias),
+    gender: simp(row.gender || ""),
+    province: simp(row.province || ""),
+    city: simp(row.city || ""),
     lat: typeof row.lat === "number" ? row.lat : null,
     lng: typeof row.lng === "number" ? row.lng : null,
-    locLabel: row.loc_label || row.city || "",
+    locLabel: simp(row.loc_label || row.city || ""),
     avatar: row.avatar || "av_cat",
-    statusLine: row.status_line || "在线等一位真人实时敲字同频",
-    personaBio: row.persona_bio || "",
-    tags: safeParseTags(row.tags_json),
+    statusLine: simp(row.status_line || "在线等一位真人实时敲字同频"),
+    personaBio: simp(row.persona_bio || ""),
+    tags: safeParseTags(row.tags_json).map((t) => simp(t)),
     vibeScore: row.vibe_score,
     ratingsCount: row.ratings_count
   };
@@ -170,18 +193,18 @@ function getAuthenticatedUser(uid, authToken) {
 
 function upsertRealUser({ uid, authToken, alias, gender, province, city, lat, lng, locLabel, avatar, statusLine, personaBio, tags }) {
   const now = Date.now();
-  const cleanAlias = String(alias || "").trim().slice(0, 18);
+  const cleanAlias = simp(String(alias || "").trim()).slice(0, 18);
   if (!cleanAlias) throw new Error("请填写你的名字或代号");
-  const cleanGender = String(gender || "").trim().slice(0, 10);
-  const cleanProv = String(province || "").trim().slice(0, 16);
-  const cleanCity = String(city || "").trim().slice(0, 24);
+  const cleanGender = simp(String(gender || "").trim()).slice(0, 10);
+  const cleanProv = simp(String(province || "").trim()).slice(0, 16);
+  const cleanCity = simp(String(city || "").trim()).slice(0, 24);
   const cleanLat = typeof lat === "number" && Number.isFinite(lat) ? Number(lat.toFixed(6)) : null;
   const cleanLng = typeof lng === "number" && Number.isFinite(lng) ? Number(lng.toFixed(6)) : null;
-  const cleanLocLabel = String(locLabel || cleanCity || "").trim().slice(0, 28);
+  const cleanLocLabel = simp(String(locLabel || cleanCity || "").trim()).slice(0, 28);
   const cleanAvatar = String(avatar || "av_cat").slice(0, 64000);
-  const cleanStatus = String(statusLine || "").trim().slice(0, 48);
-  const cleanBio = String(personaBio || "").trim().slice(0, 80);
-  const cleanTags = Array.isArray(tags) && tags.length ? tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 14) : ["落日飞车", "绝命毒师"];
+  const cleanStatus = simp(String(statusLine || "").trim()).slice(0, 48);
+  const cleanBio = simp(String(personaBio || "").trim()).slice(0, 80);
+  const cleanTags = Array.isArray(tags) && tags.length ? tags.map((t) => simp(String(t).trim())).filter(Boolean).slice(0, 14) : ["落日飞车", "绝命毒师"];
 
   const existing = getAuthenticatedUser(uid, authToken);
   if (existing) {
@@ -256,11 +279,16 @@ function listBonds(uid) {
   const rows = stmts.listBondsForUser.all(uid, uid);
   return rows.map((r) => {
     const isA = r.uid_a === uid;
+    const peerUid = isA ? r.uid_b : r.uid_a;
+    const peerRow = peerUid ? stmts.getUser.get(peerUid) : null;
     return {
       channelPin: r.channel_pin,
-      peerUid: isA ? r.uid_b : r.uid_a,
-      peerAlias: isA ? r.alias_b : r.alias_a,
-      sharedTag: r.shared_tag,
+      peerUid,
+      peerAlias: simp(peerRow?.alias || (isA ? r.alias_b : r.alias_a)),
+      peerAvatar: peerRow?.avatar || "av_astro",
+      peerLoc: simp(peerRow?.loc_label || peerRow?.city || ""),
+      peerTags: peerRow ? safeParseTags(peerRow.tags_json).map((t) => simp(t)) : [],
+      sharedTag: simp(r.shared_tag),
       lastActiveAt: r.last_active_at
     };
   });

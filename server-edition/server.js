@@ -1072,7 +1072,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({
       ok: true,
-      version: "8.6.0",
+      version: "8.7.0",
       realOnlineUsers: authedByUid.size,
       activeRooms: rooms.size,
       uptimeSec: Math.round(process.uptime())
@@ -1084,7 +1084,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify({
       app: "Boop",
-      version: "8.6.0",
+      version: "8.7.0",
       port: PORT,
       lanUrls: getLanUrls(),
       realOnlineCount: authedByUid.size,

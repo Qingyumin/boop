@@ -1,6 +1,6 @@
 {
   "name": "boop",
-  "version": "6.0.0",
+  "version": "8.7.0",
   "description": "Boop · Honk-inspired real-time zero-send live typing app",
   "main": "server.js",
   "scripts": {
