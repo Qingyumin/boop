@@ -4,20 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Boop 噗噗 · 零发送键趣味盲盒与同屏对聊</title>
-  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
   <main class="xhs-shell" id="xhs-shell">
-    <!-- Pure Borderless Pop-Zoom Emoji Layer -->
     <div id="float-layer" class="float-layer" aria-hidden="true"></div>
 
-    <!-- Top Safe-Area & Capsule-Avoidant Header (Static First Paint Ready!) -->
     <header class="xhs-header">
       <div class="brand-row">
-        <img src="./assets/icon.svg" class="brand-logo" width="28" height="28" alt="Boop" />
+        <span class="brand-logo-box" aria-hidden="true">
+          <svg class="brand-logo" viewBox="0 0 128 128" width="28" height="28">
+            <rect width="128" height="128" rx="30" fill="#101015"/>
+            <rect x="24" y="24" width="80" height="80" rx="22" fill="#D4F872"/>
+            <path d="M46 56v16M64 42v44M82 56v16" stroke="#0E1204" stroke-width="9" stroke-linecap="round" fill="none"/>
+          </svg>
+        </span>
         <div class="brand-titles">
           <div class="brand-name-line">
             <span class="brand-name">Boop 噗噗</span>
@@ -33,7 +36,6 @@
       </div>
     </header>
 
-    <!-- Mode & Play Switcher Bar -->
     <section class="control-strip" aria-label="玩法与模式切换">
       <div class="seg-group" id="play-mode-group">
         <button type="button" class="seg-btn active" data-play="ai">灵感搭子陪聊</button>
@@ -46,16 +48,13 @@
       </div>
     </section>
 
-    <!-- Non-overlapping Topic Icebreaker Strip -->
     <section class="topic-bar" id="topic-bar">
       <span class="topic-tag">破冰盲盒</span>
       <span class="topic-text" id="topic-text">如果今晚突然多出 3 小时真空时间，你最想干嘛？</span>
       <button type="button" id="btn-next-topic" class="topic-refresh">换一题</button>
     </section>
 
-    <!-- Main Interactive Stage (Visible immediately on static HTML first paint!) -->
     <section class="stage-wrap" id="stage-wrap">
-      <!-- TOP DECK: Peer / AI Companion / Seat B -->
       <div class="peer-card" id="peer-card" data-mood="normal">
         <div class="peer-head">
           <div class="peer-ident">
@@ -71,14 +70,12 @@
           <div class="peer-live-text" id="peer-live-text">嗨！不用手机号，也不收集任何信息～在下方随便敲几个字，体验「零发送键」实时共鸣吧！</div>
         </div>
 
-        <!-- Duet Seat B Quick Input (Shown only in 同屏双人对噗 mode) -->
         <div class="duet-input-row hidden" id="duet-b-row">
           <input type="text" id="duet-b-input" class="duet-input" maxlength="140" placeholder="对面座位 B：在这里实时敲字..." />
           <button type="button" id="btn-duet-b-flip" class="duet-flip-btn">翻篇</button>
         </div>
       </div>
 
-      <!-- Optional Retained Chat Stream (Shown in 畅聊留痕 style) -->
       <div class="chat-stream hidden" id="chat-stream">
         <div class="stream-head">
           <span id="stream-count">本局留痕 · 0 条（仅存当前会话）</span>
@@ -87,7 +84,6 @@
         <div class="stream-list" id="stream-list"></div>
       </div>
 
-      <!-- Pure Borderless Pop-Zoom Reaction Bar + Collapsible 20-Item Drawer -->
       <div class="reaction-zone" id="reaction-zone">
         <div class="reaction-quick-row">
           <button type="button" class="emo-chip" data-kind="pat" data-mode="pop"><span class="emo-ico">🤚</span><span>摸头</span></button>
@@ -118,7 +114,6 @@
         </div>
       </div>
 
-      <!-- BOTTOM DECK: Self Live-Typing Composer -->
       <div class="self-card" id="self-card" data-mood="normal">
         <div class="self-top">
           <div class="mood-group" id="mood-group">
@@ -141,7 +136,6 @@
       </div>
     </section>
 
-    <!-- Poster / Share Card Modal (Uses XHS Official writeTempFile / saveImageToPhotosAlbum / postNote / share) -->
     <div id="poster-modal" class="modal-mask hidden" role="dialog" aria-label="生成噗噗纪念卡">
       <div class="poster-sheet">
         <div class="sheet-head">
@@ -155,7 +149,7 @@
 
         <div class="poster-actions">
           <button type="button" id="btn-save-album" class="act-btn">保存到相册</button>
-          <button type="button" id="btn-share-card" class="act-btn">分享给好友</button>
+          <button type="button" id="btn-share-card" class="act-btn">晒到评论区</button>
           <button type="button" id="btn-post-note" class="act-btn act-btn-primary">一键发小红书笔记</button>
         </div>
         <div class="poster-tip" id="poster-tip">100% 本地绘制生成 · 不上传任何服务器</div>
@@ -165,6 +159,6 @@
     <div id="toast" class="toast hidden" role="status"></div>
   </main>
 
-  <script defer src="./app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

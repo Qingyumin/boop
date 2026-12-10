@@ -1,12 +1,4 @@
-/* ==========================================================================
-   Boop 噗噗 · 小红书小工具专属离线样式表
-   Compatibility Target: Chrome / Android WebView 61+ & iOS WKWebView
-   - Zero bare `inset:` shorthand (strictly top / right / bottom / left)
-   - Zero bare `clamp()` or `dvh` without static fallback
-   - Flex spacing uses explicit margins as Chrome 61 baseline; `.flex-gap-ok`
-     only switches to `gap` after runtime geometry check
-   - Fullscreen safe-area & top capsule avoidance via `--content-top` / `--safe-bottom`
-   ========================================================================== */
+/* Boop 噗噗 · 小红书小工具离线样式表 */
 
 :root,
 html[data-theme="obsidian"] {
@@ -188,12 +180,20 @@ textarea {
   min-width: 0;
 }
 
+.brand-logo-box {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  margin-right: 9px;
+  flex-shrink: 0;
+}
+
 .brand-logo {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  margin-right: 9px;
-  flex-shrink: 0;
+  display: block;
 }
 
 .brand-titles {

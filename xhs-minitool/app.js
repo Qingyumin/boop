@@ -1,17 +1,3 @@
-/**
- * Boop 噗噗 · 小红书小工具离线版 (v8.6.0-xhs)
- * Strict Compliance:
- *   - Syntax: ES2017 / Chrome 61 baseline (zero `?.`, `??`, `||=`, object spread, `replaceAll`)
- *   - Offline Container: Zero fetch / XHR / WebSocket / Geolocation / Clipboard / ServiceWorker / window.open
- *   - Storage (§3.7): Uses `window.xhs.miniTool.setStorage` / `getStorage` ONLY on client >= 9460;
- *     handles iOS `data === ""` on missing key; ZERO fallback to localStorage / sessionStorage / IndexedDB!
- *   - Platform Enhancements:
- *     - `getWindowInfo` (9490+ / 9550+ capsule safe-area avoidance -> `--content-top`)
- *     - `vibrateShort` (9500+ tactile pop feedback)
- *     - `writeTempFile` + `saveImageToPhotosAlbum` / `postNote` / `share` (9530+)
- *     - Optional `window.xhs.AI.createModel("DeepSeek-V4.1-Flash-1017")` progressive enhancement
- */
-
 (function () {
   "use strict";
 
@@ -93,11 +79,13 @@
     meteor:   { icon: "🌠", label: "流星",   color: "#7CE8FF" }
   };
 
-  // Pure in-memory runtime state (synced to XHS miniTool storage ONLY when client >= 9460)
+  var STORAGE_MIN_CLIENT_VERSION = 9460;
+  var PREF_STORAGE_KEY = "boop_xhs_prefs_v1";
+
   var state = {
     theme: "obsidian",
-    playMode: "ai",       // "ai" | "duet"
-    chatStyle: "boop",    // "boop" | "chat"
+    playMode: "ai",
+    chatStyle: "boop",
     personaIdx: 0,
     topicIdx: 0,
     mood: "normal",
@@ -111,7 +99,7 @@
     aiRespondDebounce: null,
     hesitateTimer: null,
     toastTimer: null,
-    clientVerNum: 0,
+    buildVersion: null,
     storageReady: false
   };
 
@@ -173,16 +161,24 @@
     }, 2200);
   }
 
-  // =========================================================================
-  // XHS PLATFORM VERSION & SAFE STORAGE / HAPTICS / WINDOW INFO (§3.6, §3.7)
-  // =========================================================================
-  function parseXhsVersion(verStr) {
-    if (!verStr || typeof verStr !== "string") return 0;
-    var parts = verStr.split(".");
-    var major = parseInt(parts[0], 10) || 0;
-    var minor = parseInt(parts[1], 10) || 0;
-    var patch = parseInt(parts[2], 10) || 0;
-    return major * 1000 + minor * 10 + patch;
+  function readBuildVersion(launchOptions) {
+    var miniToolEnv = launchOptions && launchOptions.miniToolEnv;
+    var value = miniToolEnv && miniToolEnv.buildVersion;
+    if (typeof value !== "number" && typeof value !== "string") return null;
+    if (!/^[1-9]\d{6,}$/.test(String(value))) return null;
+    var version = Number(value);
+    return Number.isSafeInteger(version) ? version : null;
+  }
+
+  function getClientVersion(buildVersion) {
+    return Number.isSafeInteger(buildVersion) && buildVersion > 0
+      ? Math.floor(buildVersion / 1000)
+      : null;
+  }
+
+  function isClientVersionAtLeast(buildVersion, minimumClientVersion) {
+    var clientVersion = getClientVersion(buildVersion);
+    return clientVersion !== null && clientVersion >= minimumClientVersion;
   }
 
   function getMiniToolApi() {
@@ -192,125 +188,95 @@
     return null;
   }
 
-  function initXhsCapabilities() {
+  async function resolveBuildVersion() {
+    if (state.buildVersion !== null) return state.buildVersion;
+    var xhs = typeof window !== "undefined" ? window.xhs : null;
+    var syncVer = readBuildVersion(xhs && xhs.launchOptions);
+    if (syncVer !== null) {
+      state.buildVersion = syncVer;
+      return syncVer;
+    }
     var miniTool = getMiniToolApi();
-    if (!miniTool) return;
-
-    // 1. Check client version via getSystemInfo (§3.6)
-    if (typeof miniTool.getSystemInfo === "function") {
-      try {
-        miniTool.getSystemInfo({
-          success: function (res) {
-            var v = res && (res.appVersion || res.version || "");
-            state.clientVerNum = parseXhsVersion(v);
-            if (state.clientVerNum >= 9460 &&
-                typeof miniTool.getStorage === "function" &&
-                typeof miniTool.setStorage === "function") {
-              state.storageReady = true;
-              loadXhsPrefs();
-            }
-            if (state.clientVerNum >= 9490 && typeof miniTool.getWindowInfo === "function") {
-              applyXhsWindowAvoidance();
-            }
-          },
-          fail: function () {
-            state.storageReady = false;
-          }
-        });
-      } catch (e) {
-        state.storageReady = false;
+    if (!miniTool || typeof miniTool.getLaunchOptions !== "function") return null;
+    try {
+      var opts = await miniTool.getLaunchOptions();
+      var asyncVer = readBuildVersion(opts);
+      if (asyncVer !== null) {
+        state.buildVersion = asyncVer;
       }
+      return asyncVer;
+    } catch (err) {
+      return null;
     }
   }
 
-  function applyXhsWindowAvoidance() {
+  async function initXhsStorage() {
+    var buildVersion = await resolveBuildVersion();
     var miniTool = getMiniToolApi();
-    if (!miniTool || typeof miniTool.getWindowInfo !== "function") return;
-    try {
-      miniTool.getWindowInfo({
-        success: function (info) {
-          if (!info) return;
-          var topInset = 0;
-          if (info.menuButtons && info.menuButtons.capsule && typeof info.menuButtons.capsule.bottom === "number") {
-            topInset = Math.max(0, Math.ceil(info.menuButtons.capsule.bottom + 4));
-          } else if (info.safeArea && typeof info.safeArea.top === "number") {
-            topInset = Math.max(0, Math.ceil(info.safeArea.top));
-          }
-          if (topInset > 0) {
-            document.documentElement.style.setProperty("--content-top", topInset + "px");
-          }
-        },
-        fail: function () {}
-      });
-    } catch (e) {}
+    if (
+      buildVersion !== null &&
+      isClientVersionAtLeast(buildVersion, STORAGE_MIN_CLIENT_VERSION) &&
+      miniTool &&
+      typeof miniTool.getStorage === "function" &&
+      typeof miniTool.setStorage === "function"
+    ) {
+      state.storageReady = true;
+      await loadXhsPrefs();
+    } else {
+      state.storageReady = false;
+    }
   }
 
-  // Strict §3.7 compliance: ONLY use window.xhs.miniTool.getStorage/setStorage on 9460+;
-  // handle iOS `data === ""` on missing key; NEVER touch localStorage / sessionStorage / IndexedDB.
-  function loadXhsPrefs() {
+  async function loadXhsPrefs() {
     if (!state.storageReady) return;
     var miniTool = getMiniToolApi();
-    if (!miniTool) return;
+    if (!miniTool || typeof miniTool.getStorage !== "function") return;
     try {
-      miniTool.getStorage({
-        key: "boop_xhs_prefs_v1",
-        success: function (res) {
-          var raw = res ? res.data : "";
-          if (!raw || raw === "") return;
-          try {
-            var parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-            if (parsed && typeof parsed === "object") {
-              if (parsed.theme && THEMES.indexOf(parsed.theme) !== -1) {
-                applyTheme(parsed.theme, true);
-              }
-              if (parsed.chatStyle === "boop" || parsed.chatStyle === "chat") {
-                setChatStyle(parsed.chatStyle, true);
-              }
-            }
-          } catch (err) {}
-        },
-        fail: function () {}
-      });
+      var res = await miniTool.getStorage({ key: PREF_STORAGE_KEY });
+      var raw = res ? res.data : "";
+      if (!raw || raw === "") return;
+      var parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (parsed && typeof parsed === "object") {
+        if (parsed.theme && THEMES.indexOf(parsed.theme) !== -1) {
+          applyTheme(parsed.theme, true);
+        }
+        if (parsed.chatStyle === "boop" || parsed.chatStyle === "chat") {
+          setChatStyle(parsed.chatStyle, true);
+        }
+      }
     } catch (e) {}
   }
 
-  function saveXhsPrefs() {
+  async function saveXhsPrefs() {
     if (!state.storageReady) return;
     var miniTool = getMiniToolApi();
-    if (!miniTool) return;
-    var payload = JSON.stringify({
-      theme: state.theme,
-      chatStyle: state.chatStyle
-    });
+    if (!miniTool || typeof miniTool.setStorage !== "function") return;
+    var serializedData = "";
     try {
-      miniTool.setStorage({
-        key: "boop_xhs_prefs_v1",
-        data: payload,
-        fail: function () {}
+      serializedData = JSON.stringify({
+        theme: state.theme,
+        chatStyle: state.chatStyle
+      });
+    } catch (e) {
+      return;
+    }
+    try {
+      await miniTool.setStorage({
+        key: PREF_STORAGE_KEY,
+        data: serializedData
       });
     } catch (e) {}
   }
 
-  function clearXhsPrefs() {
+  async function clearXhsPrefs() {
     if (!state.storageReady) return;
     var miniTool = getMiniToolApi();
     if (!miniTool || typeof miniTool.removeStorage !== "function") return;
     try {
-      miniTool.removeStorage({ key: "boop_xhs_prefs_v1", fail: function () {} });
+      await miniTool.removeStorage({ key: PREF_STORAGE_KEY });
     } catch (e) {}
   }
 
-  function triggerHaptic(level) {
-    var miniTool = getMiniToolApi();
-    if (!miniTool || state.clientVerNum < 9500 || typeof miniTool.vibrateShort !== "function") return;
-    try {
-      miniTool.vibrateShort({ type: level || "light", fail: function () {} });
-    } catch (e) {}
-  }
-
-  // =========================================================================
-  // WEB AUDIO TACTILE SOUND SYNTH (100% Local Oscillator, Zero External MP3)
-  // =========================================================================
   var audioCtx = null;
   function ensureAudio() {
     if (!audioCtx) {
@@ -341,9 +307,6 @@
     } catch (e) {}
   }
 
-  // =========================================================================
-  // CANVAS 2D PARTICLE & POP-ZOOM STICKER ENGINE
-  // =========================================================================
   var particles = [];
   var rafId = 0;
 
@@ -423,7 +386,6 @@
     ensureAudio();
     var meta = REACTIONS[kind] || REACTIONS.heart;
     state.boopCount += 1;
-    triggerHaptic(mode === "fullscreen" ? "medium" : "light");
     playTone(mode === "fullscreen" ? 680 : 540, 0.11, "triangle");
 
     if (dom.floatLayer) {
@@ -446,7 +408,6 @@
     if (mode === "fullscreen") {
       spawnFireworks(kind);
     } else {
-      // Subtle celebratory burst around center
       resizeFxCanvas();
       var w = window.innerWidth || 375;
       var h = window.innerHeight || 667;
@@ -467,9 +428,6 @@
     }
   }
 
-  // =========================================================================
-  // THEME, PLAY MODE, AND CHAT STYLE SWITCHING
-  // =========================================================================
   function applyTheme(themeId, silent) {
     state.theme = themeId;
     document.documentElement.setAttribute("data-theme", themeId);
@@ -554,9 +512,6 @@
     dom.streamList.scrollTop = dom.streamList.scrollHeight;
   }
 
-  // =========================================================================
-  // AI COMPANION LIVE STREAMING + OPTIONAL window.xhs.AI ENHANCEMENT
-  // =========================================================================
   function pickLocalCompanionReply(userText) {
     var p = PERSONAS[state.personaIdx];
     var clean = (userText || "").trim();
@@ -592,34 +547,10 @@
 
   function requestCompanionReply(userSentence) {
     if (state.playMode !== "ai") return;
-    var fallbackReply = pickLocalCompanionReply(userSentence);
-
-    // Optional Xiaohongshu Platform AI (`DeepSeek-V4.1-Flash-1017` per online doc §3.10)
-    if (typeof window !== "undefined" && window.xhs && window.xhs.AI && typeof window.xhs.AI.createModel === "function") {
-      try {
-        var model = window.xhs.AI.createModel("DeepSeek-V4.1-Flash-1017");
-        if (model && typeof model.generateText === "function") {
-          dom.peerLiveText.textContent = "搭子正在实时敲字回应...";
-          model.generateText({
-            system: "你是Boop噗噗小工具里的温暖治愈搭子，回复控制在38字以内，轻松俏皮有松弛感，不索取任何隐私信息。",
-            messages: [{ role: "user", content: userSentence || TOPICS[state.topicIdx] }]
-          }).then(function (res) {
-            var txt = res && res.text ? String(res.text).trim() : "";
-            streamPeerTextCharByChar(txt || fallbackReply);
-          }).catch(function () {
-            streamPeerTextCharByChar(fallbackReply);
-          });
-          return;
-        }
-      } catch (e) {}
-    }
-
-    streamPeerTextCharByChar(fallbackReply);
+    var replyText = pickLocalCompanionReply(userSentence);
+    streamPeerTextCharByChar(replyText);
   }
 
-  // =========================================================================
-  // CANVAS 2D POSTER GENERATOR + XHS SAVE / SHARE / POST NOTE (§3.3, §3.4, §3.5, §3.17)
-  // =========================================================================
   function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
     var chars = String(text || "");
     var lines = [];
@@ -666,7 +597,6 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Header Pill
     ctx.fillStyle = accent;
     roundRectPath(ctx, 48, 52, 232, 46, 23);
     ctx.fill();
@@ -678,7 +608,6 @@
     ctx.font = "20px sans-serif";
     ctx.fillText("免手机注册 · 零隐私收集", 448, 82);
 
-    // Topic Box
     ctx.fillStyle = cardBg;
     roundRectPath(ctx, 48, 128, 624, 126, 26);
     ctx.fill();
@@ -692,7 +621,6 @@
       ctx.fillText(topicLines[t], 80, 206 + t * 32);
     }
 
-    // Peer Bubble
     ctx.fillStyle = cardBg;
     roundRectPath(ctx, 48, 282, 624, 240, 32);
     ctx.fill();
@@ -707,7 +635,6 @@
       ctx.fillText(pLines[i], 82, 378 + i * 38);
     }
 
-    // Self Bubble
     ctx.fillStyle = cardBg;
     roundRectPath(ctx, 48, 550, 624, 240, 32);
     ctx.fill();
@@ -726,7 +653,6 @@
       ctx.fillText(mLines[m], 82, 646 + m * 38);
     }
 
-    // Footer Stamp
     ctx.fillStyle = inkSub;
     ctx.font = "20px sans-serif";
     ctx.fillText("本局噗噗互动 " + (state.boopCount + 1) + " 次 · 纯本地安全生成", 48, 868);
@@ -735,37 +661,25 @@
     ctx.fillText("在小红书打开「Boop 噗噗」一起玩", 48, 906);
   }
 
-  function withPosterFilePath(callback) {
+  async function createPosterFilePath() {
     renderPosterCanvas();
     var dataUrl = dom.posterCanvas.toDataURL("image/png");
     var miniTool = getMiniToolApi();
-    if (!miniTool) {
-      showToast("请在小红书 App 内打开以调用系统相册/笔记能力");
-      return;
-    }
+    if (!miniTool) return dataUrl;
     if (typeof miniTool.writeTempFile === "function") {
-      var rawBase64 = dataUrl.replace(/^data:image\/\w+;base64,/, "");
       try {
-        miniTool.writeTempFile({
-          fileName: "boop-card-" + Date.now() + ".png",
-          data: rawBase64,
-          encoding: "base64",
-          success: function (res) {
-            callback(miniTool, (res && res.filePath) ? res.filePath : dataUrl, dataUrl);
-          },
-          fail: function () {
-            callback(miniTool, dataUrl, dataUrl);
-          }
+        var res = await miniTool.writeTempFile({
+          base64: dataUrl,
+          ext: "png"
         });
-        return;
+        if (res && res.filePath) {
+          return res.filePath;
+        }
       } catch (e) {}
     }
-    callback(miniTool, dataUrl, dataUrl);
+    return dataUrl;
   }
 
-  // =========================================================================
-  // EVENT BINDINGS (Zero Inline Handlers, Strict CSP Compliance)
-  // =========================================================================
   function bindEvents() {
     dom.btnTheme.addEventListener("click", function () {
       ensureAudio();
@@ -805,7 +719,6 @@
       playTone(620, 0.07, "triangle");
       state.topicIdx = (state.topicIdx + 1) % TOPICS.length;
       dom.topicText.textContent = TOPICS[state.topicIdx];
-      triggerHaptic("light");
     });
 
     dom.btnPersona.addEventListener("click", function () {
@@ -819,7 +732,6 @@
       showToast("已切换：" + p.name);
     });
 
-    // Mood pills
     dom.moodGroup.addEventListener("click", function (e) {
       var btn = e.target;
       if (!btn || !btn.getAttribute) return;
@@ -835,7 +747,6 @@
       }
     });
 
-    // Self live typing
     dom.selfInput.addEventListener("input", function () {
       ensureAudio();
       var val = dom.selfInput.value;
@@ -862,7 +773,6 @@
       if (state.playMode === "ai" && val.trim().length >= 4) {
         if (state.aiRespondDebounce) clearTimeout(state.aiRespondDebounce);
         state.aiRespondDebounce = setTimeout(function () {
-          // Subtle live echo reaction when user pauses mid-thought
           if (dom.selfInput.value.trim().length >= 6 && !state.aiTypingTimer) {
             dom.peerHesitate.textContent = "实时同步中 · 点「翻篇」听搭子回应";
             dom.peerHesitate.classList.remove("hidden");
@@ -871,7 +781,6 @@
       }
     });
 
-    // Flip current thought
     dom.btnFlip.addEventListener("click", function () {
       ensureAudio();
       var text = dom.selfInput.value.trim();
@@ -880,7 +789,6 @@
         return;
       }
       playTone(680, 0.1, "triangle");
-      triggerHaptic("light");
       state.lastSelfSentence = text;
       state.boopCount += 1;
       appendStreamItem("我", text, true);
@@ -899,7 +807,6 @@
       }
     });
 
-    // Duet Seat B live typing + flip
     dom.duetBInput.addEventListener("input", function () {
       ensureAudio();
       var v = dom.duetBInput.value;
@@ -912,7 +819,6 @@
       var v = dom.duetBInput.value.trim();
       if (!v) return;
       playTone(720, 0.1, "triangle");
-      triggerHaptic("light");
       state.lastPeerSentence = v;
       appendStreamItem("好友 B", v, false);
       dom.peerGhost.textContent = "好友上一句：" + v;
@@ -940,14 +846,14 @@
       dom.selfInput.value = "";
       dom.duetBInput.value = "";
       dom.peerGhost.classList.add("hidden");
-      dom.peerLiveText.textContent = PERSONAS[state.personaIdx].greet;
+      dom.peerHesitate.classList.add("hidden");
+      dom.charCount.textContent = "0 / 200 · 零隐私收集";
       renderStreamList();
       clearXhsPrefs();
-      triggerHaptic("medium");
-      showToast("已无痕擦除全部当前记录与偏好");
+      playTone(440, 0.12, "sine");
+      showToast("已无痕擦除本局全部内容");
     });
 
-    // Collapsible emoji drawer & pop reactions
     dom.btnMoreEmo.addEventListener("click", function (e) {
       e.stopPropagation();
       var isHidden = dom.emoDrawer.classList.contains("hidden");
@@ -979,7 +885,6 @@
       }
     });
 
-    // Poster Modal & XHS Media/Note/Share APIs
     dom.btnPoster.addEventListener("click", function () {
       ensureAudio();
       playTone(640, 0.08, "triangle");
@@ -991,65 +896,66 @@
       dom.posterModal.classList.add("hidden");
     });
 
-    dom.btnSaveAlbum.addEventListener("click", function () {
-      withPosterFilePath(function (miniTool, filePath) {
-        if (state.clientVerNum >= 9560 && typeof miniTool.saveMediaToPhotosAlbum === "function") {
-          miniTool.saveMediaToPhotosAlbum({
-            items: [{ type: "image", filePath: filePath }],
-            success: function (res) {
-              var ok = res && res.results && res.results[0] && res.results[0].errCode === 0;
-              showToast(ok ? "纪念卡已保存到系统相册！" : "保存完成，请前往相册查看");
-            },
-            fail: function (err) {
-              showToast("保存未完成：" + ((err && err.errMsg) || "请授权相册权限"));
-            }
-          });
-          return;
-        }
-        if (typeof miniTool.saveImageToPhotosAlbum === "function") {
-          miniTool.saveImageToPhotosAlbum({
-            filePath: filePath,
-            success: function () { showToast("纪念卡已保存到系统相册！"); },
-            fail: function () { showToast("保存失败，请检查相册权限"); }
-          });
-        } else {
-          showToast("当前环境暂不支持直接写入相册，可在小红书 App 内使用");
-        }
-      });
-    });
-
-    dom.btnShareCard.addEventListener("click", function () {
+    dom.btnSaveAlbum.addEventListener("click", async function () {
       var miniTool = getMiniToolApi();
-      if (!miniTool || state.clientVerNum < 9530 || typeof miniTool.share !== "function") {
-        showToast("请在小红书 9.53+ 全屏容器内发起分享");
+      if (!miniTool || typeof miniTool.saveImageToPhotosAlbum !== "function") {
+        showToast("请在小红书 App 内打开以保存到系统相册");
         return;
       }
-      miniTool.share({
-        type: "card",
-        success: function () { showToast("已拉起分享面板"); },
-        fail: function () { showToast("当前容器暂不支持拉起分享面板"); }
-      });
+      var filePath = await createPosterFilePath();
+      try {
+        await miniTool.saveImageToPhotosAlbum({ filePath: filePath });
+        showToast("纪念卡已保存到系统相册！");
+      } catch (err) {
+        showToast("保存未完成，请检查相册权限");
+      }
     });
 
-    dom.btnPostNote.addEventListener("click", function () {
-      withPosterFilePath(function (miniTool, filePath) {
-        if (typeof miniTool.postNote !== "function") {
-          showToast("请在小红书 App 内打开以一键发笔记");
-          return;
-        }
-        miniTool.postNote({
-          title: "发现一个不用手机号、零发送键的宝藏树洞小工具！",
-          content: "不用注册手机号，也不收集任何隐私信息，敲下的每个字都能实时跳动，聊完点翻篇就清空负担～ #趣味小工具 #树洞 #宝藏应用 #小红书互动小工具",
-          images: [filePath],
-          success: function () { showToast("已打开小红书笔记发布页"); },
-          fail: function () { showToast("拉起发布页未完成，请稍后重试"); }
+    dom.btnShareCard.addEventListener("click", async function () {
+      var miniTool = getMiniToolApi();
+      if (!miniTool || typeof miniTool.interactionOpenApi !== "function") {
+        showToast("请在小红书 App 笔记内打开以晒到评论区");
+        return;
+      }
+      var filePath = await createPosterFilePath();
+      var quote = dom.selfInput.value.trim() || state.lastSelfSentence || TOPICS[state.topicIdx];
+      try {
+        await miniTool.interactionOpenApi({
+          method: "editComment",
+          content: "在 Boop 噗噗抽到的今日共鸣：" + quote,
+          imageUrl: filePath
         });
-      });
+        showToast("已打开评论区草稿");
+      } catch (err) {
+        showToast("当前场景暂不支持直接打开评论区");
+      }
+    });
+
+    dom.btnPostNote.addEventListener("click", async function () {
+      var miniTool = getMiniToolApi();
+      if (!miniTool || typeof miniTool.postNote !== "function") {
+        showToast("请在小红书 App 内打开以一键发笔记");
+        return;
+      }
+      var filePath = await createPosterFilePath();
+      try {
+        await miniTool.postNote({
+          title: "不用手机号的零发送键树洞小工具",
+          content: "不用注册手机号，也不收集任何隐私信息，敲下的每个字都能实时跳动，聊完点翻篇就清空负担～ #趣味小工具 #树洞 #宝藏应用 #小红书互动小工具",
+          pageType: "photo_publish",
+          mediaInfo: {
+            image_resources: [{ url: filePath }]
+          }
+        });
+        showToast("已打开小红书笔记发布页");
+      } catch (err) {
+        showToast("拉起发布页未完成，请稍后重试");
+      }
     });
 
     window.addEventListener("resize", resizeFxCanvas);
   }
 
   bindEvents();
-  initXhsCapabilities();
+  initXhsStorage();
 })();
