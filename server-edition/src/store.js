@@ -144,14 +144,7 @@ const stmts = {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   listRoomMsgs: db.prepare(`
-    SELECT * FROM (
-      SELECT * FROM room_messages WHERE room_code = ? ORDER BY ts DESC LIMIT 80
-    ) ORDER BY ts ASC
-  `),
-  pruneRoomMsgs: db.prepare(`
-    DELETE FROM room_messages WHERE room_code = ? AND id NOT IN (
-      SELECT id FROM room_messages WHERE room_code = ? ORDER BY ts DESC LIMIT 120
-    )
+    SELECT * FROM room_messages WHERE room_code = ? ORDER BY ts ASC
   `),
   clearRoomMsgs: db.prepare("DELETE FROM room_messages WHERE room_code = ?")
 };
@@ -381,7 +374,6 @@ function appendRoomMessage({ id, roomCode, uid, seat, alias, avatar, source, moo
     String(text).slice(0, 400),
     now
   );
-  try { stmts.pruneRoomMsgs.run(String(roomCode), String(roomCode)); } catch (_) {}
   return {
     id: msgId,
     uid: String(uid || ""),

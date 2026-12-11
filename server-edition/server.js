@@ -365,12 +365,21 @@ async function runRoomAiLoop(room) {
   const abortCtrl = new AbortController();
   room.aiAbortController = abortCtrl;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const aiStartTs = Date.now();
+  const AI_MAX_DURATION_MS = 10 * 60 * 1000;
+  const AI_TIRED_MSG = "AI已经聊10分钟了，累了，主人你自己聊吧！";
 
   let speakerSeat = room.aiDelegatedSeats.has("A") ? "A" : "B";
 
   try {
     while (!abortCtrl.signal.aborted) {
       if (!(room.aiConsent.has("A") && room.aiConsent.has("B"))) break;
+      if (Date.now() - aiStartTs >= AI_MAX_DURATION_MS) {
+        room.aiDelegatedSeats.clear();
+        room.aiConsent.clear();
+        broadcastAiState(room, AI_TIRED_MSG);
+        break;
+      }
       if (!room.aiDelegatedSeats.has(speakerSeat)) {
         const alt = speakerSeat === "A" ? "B" : "A";
         if (room.aiDelegatedSeats.has(alt)) speakerSeat = alt;
@@ -382,16 +391,6 @@ async function runRoomAiLoop(room) {
       const listener = room.seats.get(listenerSeat);
       if (!speaker || !listener) break;
 
-      if (speaker.uid) {
-        const quota = store.consumeAiQuota(speaker.uid, store.getAiRuntimeConfig().dailyQuotaPerUser);
-        if (!quota.allowed) {
-          room.aiConsent.clear();
-          room.aiDelegatedSeats.clear();
-          broadcastAiState(room, "今日免费 AI 破冰句数已达上限，恢复真人实时敲字");
-          break;
-        }
-      }
-
       const res = computeResonance(speaker.tags, listener.tags, listener.vibeScore);
       const promptCtx = {
         speakerAlias: speaker.alias,
@@ -400,6 +399,7 @@ async function runRoomAiLoop(room) {
         listenerAlias: listener.alias,
         listenerTags: listener.tags,
         sharedTags: res.sharedTags,
+        skill: room.aiSkill || "standup",
         icebreaker: ICEBREAKER_DECK[room.icebreakerIdx % ICEBREAKER_DECK.length]
       };
 
@@ -433,7 +433,7 @@ async function runRoomAiLoop(room) {
         roomCode: room.code,
         uid: speaker.uid,
         seat: speakerSeat,
-        alias: `${speaker.alias} · AI分身`,
+        alias: speaker.alias,
         avatar: speaker.avatar || "av_cat",
         source: "ai_twin",
         mood: "normal",
@@ -443,7 +443,7 @@ async function runRoomAiLoop(room) {
         id: crypto.randomUUID(),
         uid: speaker.uid,
         seat: speakerSeat,
-        alias: `${speaker.alias} · AI分身`,
+        alias: speaker.alias,
         avatar: speaker.avatar || "av_cat",
         source: "ai_twin",
         engine: result.engine,
@@ -452,7 +452,6 @@ async function runRoomAiLoop(room) {
       };
       spark.engine = result.engine;
       room.sparks.push(spark);
-      if (room.sparks.length > 80) room.sparks.shift();
       room.liveState[speakerSeat] = { text: "", composing: "", mood: "normal", source: "ai_twin" };
 
       broadcastRoom(room, { type: "bubble_flipped", seat: speakerSeat, source: "ai_twin", engine: result.engine, spark });
@@ -460,10 +459,10 @@ async function runRoomAiLoop(room) {
       const nextSeat = speakerSeat === "A" ? "B" : "A";
       if (room.aiDelegatedSeats.has(nextSeat)) speakerSeat = nextSeat;
 
-      if (room.aiTurnCount >= 6) {
+      if (Date.now() - aiStartTs >= AI_MAX_DURATION_MS) {
         room.aiDelegatedSeats.clear();
         room.aiConsent.clear();
-        broadcastAiState(room, "AI 分身已完成破冰暖场，麦克风交还两位真人！");
+        broadcastAiState(room, AI_TIRED_MSG);
         break;
       }
       await sleep(850);
@@ -994,7 +993,6 @@ function handleClientMessage(client, msg) {
       ts: Date.now()
     };
     room.sparks.push(spark);
-    if (room.sparks.length > 80) room.sparks.shift();
     broadcastRoom(room, { type: "bubble_flipped", seat: client.seat, source: "human", spark });
     return;
   }

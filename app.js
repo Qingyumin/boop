@@ -985,6 +985,8 @@
     aiMyConsent: false,
     aiMutualActive: false,
     aiSessionId: 0,
+    aiStartedAt: 0,
+    aiTimerHandle: null,
     aiSkill: localStorage.getItem(storePrefix + "ai_skill") || "standup",
     qwenProvider: localStorage.getItem(storePrefix + "qwen_provider") || "auto",
     qwenApiKey: localStorage.getItem(storePrefix + "qwen_api_key") || "",
@@ -1579,7 +1581,7 @@
     if (!code) return [];
     try {
       const arr = JSON.parse(localStorage.getItem(getHistoryStoreKey(code)) || "[]");
-      return Array.isArray(arr) ? arr.slice(-80) : [];
+      return Array.isArray(arr) ? arr : [];
     } catch (_) {
       return [];
     }
@@ -1588,7 +1590,7 @@
   function saveLocalRoomHistory(code, items) {
     if (!code) return;
     try {
-      localStorage.setItem(getHistoryStoreKey(code), JSON.stringify((items || []).slice(-80)));
+      localStorage.setItem(getHistoryStoreKey(code), JSON.stringify(items || []));
     } catch (_) {}
   }
 
@@ -1601,8 +1603,7 @@
       byKey.set(key, item);
     }
     state.chatHistory = Array.from(byKey.values())
-      .sort((a, b) => (a.at || 0) - (b.at || 0))
-      .slice(-80);
+      .sort((a, b) => (a.at || 0) - (b.at || 0));
     saveLocalRoomHistory(state.roomCode, state.chatHistory);
     renderChatHistory();
   }
@@ -1623,7 +1624,6 @@
     const dup = state.chatHistory.some((x) => x.id === msgObj.id || (Math.abs((x.at || 0) - msgObj.at) < 1200 && x.text === msgObj.text && (x.uid ? x.uid === msgObj.uid : x.alias === msgObj.alias)));
     if (!dup) {
       state.chatHistory.push(msgObj);
-      if (state.chatHistory.length > 80) state.chatHistory = state.chatHistory.slice(-80);
       saveLocalRoomHistory(state.roomCode, state.chatHistory);
     }
     renderChatHistory();
@@ -1890,7 +1890,7 @@
       topicText ? `4. 当前参考话题：${topicText}` : ""
     ].filter(Boolean).join("\n");
 
-    const recent = (state.chatHistory || []).slice(-8).map((m) => ({
+    const recent = (state.chatHistory || []).map((m) => ({
       role: (m.uid && m.uid === state.uid) || (m.alias && m.alias === myAlias) ? "assistant" : "user",
       content: String(m.text || "").replace(/^(\[[^\]]+\]\s*)+/, "")
     }));
@@ -1975,7 +1975,7 @@
   function buildContextualQwenLocalLine(turnIdx, myAlias, peerAlias) {
     const skill = state.aiSkill || "standup";
     const recentTexts = new Set(
-      (state.chatHistory || []).slice(-36).map((m) => String(m.text || "").trim())
+      (state.chatHistory || []).map((m) => String(m.text || "").trim())
     );
 
     const scriptsBySkill = {
@@ -2107,7 +2107,7 @@
           sharedTags: shared,
           icebreaker: topicText,
           skill: state.aiSkill || "standup",
-          recentSparks: (state.chatHistory || []).slice(-6),
+          recentSparks: state.chatHistory || [],
           turnIndex: turnIdx
         }),
         signal: srvCtrl.signal
@@ -2159,17 +2159,32 @@
     );
   }
 
+  const AI_MAX_DURATION_MS = 10 * 60 * 1000;
+  const AI_TIRED_MSG = "AI已经聊10分钟了，累了，主人你自己聊吧！";
+
   async function startCloudAiBotTurn(turnIdx, sessionId) {
     if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
+    if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+      stopCloudAiMode(AI_TIRED_MSG);
+      return;
+    }
     const activeSeat = turnIdx % 2 === 0 ? "A" : "B";
     if (state.seat !== activeSeat) return;
 
     dom.selfHint.textContent = "千问 AI 思考中 · 按任意键接管";
     const line = await generateQwenTurnReply(turnIdx);
     if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
+    if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+      stopCloudAiMode(AI_TIRED_MSG);
+      return;
+    }
 
     for (let i = 2; i <= line.length + 1; i += 2) {
       if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
+      if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+        stopCloudAiMode(AI_TIRED_MSG);
+        return;
+      }
       const slice = line.slice(0, i);
       dom.textarea.value = slice;
       dom.selfHint.textContent = `${state.qwenEngineLabel} 托管中 · 按任意键接管`;
@@ -2182,6 +2197,10 @@
 
     await new Promise((r) => setTimeout(r, 950));
     if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
+    if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+      stopCloudAiMode(AI_TIRED_MSG);
+      return;
+    }
 
     dom.textarea.value = "";
     dom.selfHint.textContent = `${state.qwenEngineLabel} 托管中 · 等待对方回复`;
@@ -2204,6 +2223,27 @@
 
   function setAiUiActive(active) {
     state.aiMutualActive = active;
+    if (active) {
+      state.aiStartedAt = Date.now();
+      if (state.aiTimerHandle) clearTimeout(state.aiTimerHandle);
+      state.aiTimerHandle = setTimeout(() => {
+        if (state.aiMutualActive) {
+          stopCloudAiMode(AI_TIRED_MSG);
+          if (state.roomCode) {
+            cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
+              t: "ai_stop",
+              reason: AI_TIRED_MSG
+            });
+          }
+        }
+      }, AI_MAX_DURATION_MS);
+    } else {
+      state.aiStartedAt = 0;
+      if (state.aiTimerHandle) {
+        clearTimeout(state.aiTimerHandle);
+        state.aiTimerHandle = null;
+      }
+    }
     dom.btnAi.classList.toggle("active", active || state.aiMyConsent);
     dom.btnAi.textContent = active ? "停止托管" : state.aiMyConsent ? "等待接受..." : "AI 托管";
     dom.aiPeerBadge.classList.toggle("hidden", !active);
@@ -2216,7 +2256,10 @@
     state.aiMyConsent = false;
     setAiUiActive(false);
     dom.aiInviteModal.classList.add("hidden");
-    if (reasonText) toast(reasonText);
+    if (reasonText) {
+      dom.selfHint.textContent = reasonText;
+      toast(reasonText);
+    }
   }
 
   // =========================================================================
