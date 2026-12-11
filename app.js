@@ -1953,42 +1953,65 @@
     const pref = state.qwenProvider || "auto";
     const key = (state.qwenApiKey || "").trim();
 
-    // 1. If user configured a DashScope / SiliconFlow API key, or picked cloud explicitly
-    if (key && (pref === "auto" || pref === "dashscope" || pref === "siliconflow")) {
-      const ep = pref === "siliconflow" || key.startsWith("sk-") && pref === "siliconflow"
-        ? QWEN_ENDPOINTS.siliconflow
-        : QWEN_ENDPOINTS.dashscope;
-      const cloudReply = await callQwenEndpoint({
-        baseUrl: ep.baseUrl,
-        apiKey: key,
-        model: ep.model,
-        messages
+    // 1. Try Unified Product Server Gateway (`/api/ai/chat`) first — zero user config!
+    try {
+      const srvCtrl = new AbortController();
+      const srvTimer = setTimeout(() => srvCtrl.abort(), 3600);
+      const shared = (state.tags || []).filter((t) => (state.peerTags || []).includes(t));
+      const topicText = dom.topicPill && dom.roomTopicBar && !dom.roomTopicBar.classList.contains("hidden")
+        ? dom.topicPill.textContent
+        : "";
+      const srvRes = await fetch("./api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          speakerAlias: state.alias,
+          speakerTags: state.tags,
+          listenerAlias: state.peerAlias || "朋友",
+          listenerTags: state.peerTags,
+          sharedTags: shared,
+          icebreaker: topicText,
+          recentSparks: (state.chatHistory || []).slice(-6),
+          turnIndex: turnIdx
+        }),
+        signal: srvCtrl.signal
       });
-      if (cloudReply) {
-        state.qwenEngineLabel = ep.label;
-        return cloudReply;
+      clearTimeout(srvTimer);
+      if (srvRes.ok) {
+        const srvData = await srvRes.json();
+        if (srvData && srvData.text) {
+          state.qwenEngineLabel = "产品服务端千问 Qwen";
+          return srvData.text;
+        }
       }
-      // Also try the other Qwen cloud endpoint if auto
-      const altEp = ep === QWEN_ENDPOINTS.dashscope ? QWEN_ENDPOINTS.siliconflow : QWEN_ENDPOINTS.dashscope;
-      const altReply = await callQwenEndpoint({
-        baseUrl: altEp.baseUrl,
-        apiKey: key,
-        model: altEp.model,
-        messages
+    } catch (_) {}
+
+    // 2. Try Zero-Key Public Cloud AI Relay (`text.pollinations.ai`) for pure GitHub Pages static mode!
+    try {
+      const pubCtrl = new AbortController();
+      const pubTimer = setTimeout(() => pubCtrl.abort(), 4200);
+      const shared = (state.tags || []).filter((t) => (state.peerTags || []).includes(t));
+      const focus = shared.join("、") || (state.tags || []).slice(0, 2).join("、") || "音乐";
+      const lastPeer = [...(state.chatHistory || [])].reverse().find((m) => m.uid !== state.uid);
+      const qPrompt = lastPeer?.text
+        ? `你是Boop里的千问AI分身，代表「${state.alias}」回复「${state.peerAlias || "朋友"}」。共同爱好：${focus}。对方刚说：「${lastPeer.text.slice(0, 40)}」。请直接回一句24到46字的中文短句，不换行，开头带[千问·${state.alias}] `
+        : `你是Boop里的千问AI分身，代表「${state.alias}」向「${state.peerAlias || "朋友"}」打招呼。共同爱好：${focus}。请直接回一句24到46字的中文短句，不换行，开头带[千问·${state.alias}] `;
+      const seed = Math.floor(Math.random() * 1000000);
+      const pubRes = await fetch(`https://text.pollinations.ai/${encodeURIComponent(qPrompt)}?model=openai&seed=${seed}`, {
+        signal: pubCtrl.signal
       });
-      if (altReply) {
-        state.qwenEngineLabel = altEp.label;
-        return altReply;
+      clearTimeout(pubTimer);
+      if (pubRes.ok) {
+        const rawTxt = (await pubRes.text()).trim().replace(/\s+/g, " ");
+        if (rawTxt && !rawTxt.includes("Free limit") && !rawTxt.startsWith("{")) {
+          const clean = rawTxt.replace(/^(\[[^\]]+\]\s*)+/, "");
+          state.qwenEngineLabel = "云端千问 AI";
+          return `[千问·${state.alias}] ${clean}`.slice(0, 110);
+        }
       }
-    }
+    } catch (_) {}
 
-    // 2. Probe Local Qwen (Ollama 11434 / LM Studio 1234) on user's computer directly from GitHub Pages!
-    if (pref === "auto" || pref === "ollama") {
-      const localReply = await tryLocalOllamaQwen(messages);
-      if (localReply) return localReply;
-    }
-
-    // 3. Rich Contextual Local Qwen Persona Engine (Zero-Key, Unlimited Turns!)
+    // 3. Rich Contextual Built-in Qwen Persona Engine (100% Hosted inside GitHub Repo, Zero-Key, Unlimited Turns!)
     return buildContextualQwenLocalLine(
       turnIdx,
       state.alias,

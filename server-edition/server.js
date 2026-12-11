@@ -1079,6 +1079,18 @@ function readJsonBody(req) {
 const server = http.createServer(async (req, res) => {
   const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
+  // Allow cross-origin calls from GitHub Pages (`https://qingyumin.github.io`) to `/api/ai/*`
+  if (urlObj.pathname.startsWith("/api/")) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Admin-Token");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+  }
+
   if (urlObj.pathname === "/api/health") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({
@@ -1170,6 +1182,33 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ ok: true, aiStatus }));
     } catch (e) {
       res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: e.message }));
+    }
+    return;
+  }
+
+  if (urlObj.pathname === "/api/ai/chat" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      let finalReply = "";
+      const result = await aiGateway.generateAiTwinStream({
+        promptCtx: {
+          speakerAlias: String(body.speakerAlias || "我"),
+          speakerBio: String(body.speakerBio || "慢热真诚"),
+          speakerTags: Array.isArray(body.speakerTags) ? body.speakerTags : ["音乐"],
+          listenerAlias: String(body.listenerAlias || "朋友"),
+          listenerTags: Array.isArray(body.listenerTags) ? body.listenerTags : ["电影"],
+          sharedTags: Array.isArray(body.sharedTags) ? body.sharedTags : [],
+          icebreaker: String(body.icebreaker || "")
+        },
+        recentSparks: Array.isArray(body.recentSparks) ? body.recentSparks : [],
+        turnIndex: Number(body.turnIndex || 0),
+        onFrame: (txt) => { finalReply = txt; }
+      });
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, text: result.text || finalReply, engine: result.engine }));
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ ok: false, error: e.message }));
     }
     return;
