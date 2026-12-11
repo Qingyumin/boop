@@ -1199,7 +1199,8 @@ const server = http.createServer(async (req, res) => {
           listenerAlias: String(body.listenerAlias || "朋友"),
           listenerTags: Array.isArray(body.listenerTags) ? body.listenerTags : ["电影"],
           sharedTags: Array.isArray(body.sharedTags) ? body.sharedTags : [],
-          icebreaker: String(body.icebreaker || "")
+          icebreaker: String(body.icebreaker || ""),
+          skill: String(body.skill || "standup")
         },
         recentSparks: Array.isArray(body.recentSparks) ? body.recentSparks : [],
         turnIndex: Number(body.turnIndex || 0),

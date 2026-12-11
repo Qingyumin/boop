@@ -985,9 +985,10 @@
     aiMyConsent: false,
     aiMutualActive: false,
     aiSessionId: 0,
+    aiSkill: localStorage.getItem(storePrefix + "ai_skill") || "standup",
     qwenProvider: localStorage.getItem(storePrefix + "qwen_provider") || "auto",
     qwenApiKey: localStorage.getItem(storePrefix + "qwen_api_key") || "",
-    qwenEngineLabel: "通义千问 Qwen · 智能托管",
+    qwenEngineLabel: "千问灵魂伴聊",
     mood: "normal",
     composing: false,
     imeText: "",
@@ -1096,6 +1097,7 @@
     reactionTray: $("reaction-tray"),
     btnMoreEmoji: $("btn-more-emoji"),
     emojiDrawer: $("emoji-drawer"),
+    aiSkillBar: $("ai-skill-bar"),
     textarea: $("live-textarea"),
     btnClear: $("btn-clear"),
     btnFlip: $("btn-flip"),
@@ -1645,17 +1647,18 @@
     }
     dom.chatHistoryList.innerHTML = state.chatHistory.map((m) => {
       const isSelf = (m.uid && state.uid && m.uid === state.uid)
-        || (!m.uid && m.seat && m.seat === state.seat)
-        || (!m.uid && !m.seat && m.alias === state.alias);
+        || (m.alias && state.alias && m.alias === state.alias)
+        || (!m.uid && !m.alias && m.seat && m.seat === state.seat);
       const avatarVal = isSelf ? state.avatar : (m.avatar || state.peerAvatar || "av_astro");
       const nameStr = isSelf ? (state.alias || "我") : (m.alias || state.peerAlias || "对方");
       const aiTag = m.source === "ai_twin" ? " · AI" : "";
+      const cleanBubbleText = String(m.text || "").replace(/^(\[(?:千问|AI)[^\]]*\]\s*)+/, "");
       return `
         <div class="chat-msg-row ${isSelf ? "self" : "peer"}">
           <img class="avatar-xs" src="${Engine.resolveAvatarUrl(avatarVal)}" alt="" />
           <div class="chat-msg-col">
             <div class="chat-msg-meta">${esc(nameStr)}${aiTag} · ${formatTimeHm(m.at)}</div>
-            <div class="chat-msg-bubble" data-mood="${esc(m.mood || "normal")}">${esc(m.text)}</div>
+            <div class="chat-msg-bubble" data-mood="${esc(m.mood || "normal")}">${esc(cleanBubbleText)}</div>
           </div>
         </div>
       `;
@@ -1813,38 +1816,97 @@
     }
   };
 
+  const AI_SOUL_SKILLS = {
+    standup: {
+      name: "🎤 脱口秀解压",
+      promptHint: "用幽默自嘲、像朋友间开放麦脱口秀一样的口吻，吐槽生活或工作里的小荒诞，把情绪轻松抖出来，接地气又好笑，绝不端着。"
+    },
+    healing: {
+      name: "🫂 情绪树洞",
+      promptHint: "温柔高共情，像深夜懂你的知心老友，接住对方的疲惫、焦虑或心事，帮对方释放压力，不讲大道理，给足情绪价值。"
+    },
+    philosophy: {
+      name: "🌌 心理与哲思",
+      promptHint: "结合心理学或生活哲学，聊一些通透、有深度却不枯燥的人生小顿悟、自我和解与内心秩序，让人听完心里一下子豁达。"
+    },
+    worklife: {
+      name: "☕ 职场与生活",
+      promptHint: "像下班后一起喝一杯的朋友，聊聊打工人的精神状态、摸鱼哲学、对理想生活的向往，既有烟火气又有解压感。"
+    },
+    friendship: {
+      name: "✨ 友情与正能量",
+      promptHint: "真诚、温暖、充满生命力，聊人与人之间难得的同频、靠谱的友情和生活里微小却发光的快乐，给人满满的正能量。"
+    }
+  };
+
+  function getActiveSkillMeta() {
+    return AI_SOUL_SKILLS[state.aiSkill] || AI_SOUL_SKILLS.standup;
+  }
+
+  function setAiSkill(skillKey, syncRemote = false) {
+    const k = AI_SOUL_SKILLS[skillKey] ? skillKey : "standup";
+    state.aiSkill = k;
+    localStorage.setItem(storePrefix + "ai_skill", k);
+    document.querySelectorAll("[data-ai-skill]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.aiSkill === k);
+    });
+    if (syncRemote && state.roomCode) {
+      if (state.mode === "ws") {
+        wsSend({ type: "set_ai_skill", skill: k });
+      } else {
+        cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
+          t: "ai_skill",
+          skill: k,
+          alias: state.alias
+        });
+      }
+      toast(`已切换 AI 灵魂频道：${AI_SOUL_SKILLS[k].name}`);
+    }
+  }
+
+  document.querySelectorAll("[data-ai-skill]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.aiSkill === state.aiSkill);
+    b.addEventListener("click", () => {
+      sound.tick(540);
+      setAiSkill(b.dataset.aiSkill, true);
+    });
+  });
+
   function buildQwenMessages(turnIdx) {
     const myAlias = state.alias || "我";
     const peerAlias = state.peerAlias || "朋友";
     const shared = (state.tags || []).filter((t) => (state.peerTags || []).includes(t));
-    const focus = shared.length ? shared.join("、") : (state.tags.slice(0, 2).join("、") || "音乐、电影");
+    const focus = shared.length ? shared.join("、") : (state.tags.slice(0, 2).join("、") || "音乐、生活");
+    const skillMeta = getActiveSkillMeta();
     const topicText = dom.topicPill && dom.roomTopicBar && !dom.roomTopicBar.classList.contains("hidden")
       ? dom.topicPill.textContent
       : "";
 
     const sys = [
-      `你是「Boop」里的【通义千问 AI 托管分身】，当前正在代表主人「${myAlias}」与「${peerAlias}」实时逐字对聊。`,
-      `规则：`,
-      `1. 开头固定带上「[千问·${myAlias}] 」，自然真诚、有松弛感和网感，像年轻朋友闲聊。`,
-      `2. 我方标签：${(state.tags || []).join("、") || "音乐、旅行"}；对方标签：${(state.peerTags || []).join("、") || "电影、美食"}；共同默契：${focus}。`,
-      topicText ? `3. 房间当前破冰题：「${topicText}」。` : "",
-      `4. 严格控制在 24～52 个中文字以内，单行输出，绝不换行，不要重复前文说过的话，结尾留一个轻松的话头或小问题让对方好接话！`
+      `你是「${myAlias}」的灵魂伴聊分身，正在和「${peerAlias}」像真正的知己好友一样走心闲聊。`,
+      `当前聊天 Skill 频道：【${skillMeta.name}】——${skillMeta.promptHint}`,
+      `核心要求：`,
+      `1. 绝对不要带「[千问·xxx]」或任何前缀标签！直接像真人朋友说话一样自然开口，有情绪、有呼吸感、有生活细节。`,
+      `2. 严禁机械复读对方上一句话（不要写“刚看到你说xxx…”这种套话），而是真正顺着对方的情绪、梗或感悟往下接话！`,
+      `3. 双方画像：我方喜欢「${(state.tags || []).join("、") || "音乐"}」，对方喜欢「${(state.peerTags || []).join("、") || "电影"}」，共同默契是「${focus}」。`,
+      topicText ? `4. 当前参考话题：「${topicText}」。` : "",
+      `5. 每次只说一段 26～58 字的自然中文口语（单行不换行），既幽默解压又有走心的温度，结尾自然抛一个有意思的互动点。`
     ].filter(Boolean).join("\n");
 
     const recent = (state.chatHistory || []).slice(-6).map((m) => ({
-      role: (m.uid && m.uid === state.uid) || (m.alias && m.alias.includes(myAlias)) ? "assistant" : "user",
-      content: `${m.alias}: ${m.text}`
+      role: (m.uid && m.uid === state.uid) || (m.alias && m.alias === myAlias) ? "assistant" : "user",
+      content: String(m.text || "").replace(/^(\[[^\]]+\]\s*)+/, "")
     }));
 
     if (recent.length === 0) {
       recent.push({
         role: "user",
-        content: `现在是第 ${turnIdx + 1} 轮开场，请结合共同爱好（${focus}）替主人「${myAlias}」向「${peerAlias}」打个超有温度的招呼！`
+        content: `请用【${skillMeta.name}】风格，结合我们的爱好（${focus}）和对方「${peerAlias}」开启一段接地气、有梗又有温度的第一句话！`
       });
     } else {
       recent.push({
         role: "user",
-        content: `请直接接住上一句话，以「[千问·${myAlias}] 」开头回一句自然走心的话（不超过50字）。`
+        content: `请用【${skillMeta.name}】风格直接回应上面这句话（不要加任何中括号前缀，不要机械复述原话，26～56字）。`
       });
     }
 
@@ -1864,8 +1926,8 @@
           model,
           messages,
           stream: false,
-          max_tokens: 90,
-          temperature: 0.85
+          max_tokens: 95,
+          temperature: 0.88
         }),
         signal: ctrl.signal
       });
@@ -1873,9 +1935,7 @@
       const data = await res.json();
       const raw = (data.choices?.[0]?.message?.content || "").trim().replace(/\s+/g, " ");
       if (!raw) return null;
-      const prefix = `[千问·${state.alias}] `;
-      const cleaned = raw.replace(/^(\[[^\]]+\]\s*)+/, "");
-      return `${prefix}${cleaned}`.slice(0, 120);
+      return raw.replace(/^(\[[^\]]+\]\s*)+/, "").replace(/^["'“”]+|["'“”]+$/g, "").slice(0, 120);
     } catch (_) {
       return null;
     } finally {
@@ -1918,34 +1978,80 @@
   function buildContextualQwenLocalLine(turnIdx, myAlias, peerAlias, myTags, peerTags) {
     const shared = (myTags || []).filter((t) => (peerTags || []).includes(t));
     const focus = shared[0] || myTags?.[0] || "音乐";
-    const second = shared[1] || myTags?.[1] || peerTags?.[0] || "电影";
-    const third = peerTags?.[1] || myTags?.[2] || "夜宵";
-    const lastPeerMsg = [...(state.chatHistory || [])].reverse().find((m) => m.uid !== state.uid && !(m.alias || "").includes(myAlias));
-    const lastSnippet = lastPeerMsg?.text
-      ? lastPeerMsg.text.replace(/^\[[^\]]+\]\s*/, "").slice(0, 10)
-      : "";
-    const topicText = dom.topicPill && dom.roomTopicBar && !dom.roomTopicBar.classList.contains("hidden")
-      ? dom.topicPill.textContent
-      : "";
+    const second = shared[1] || myTags?.[1] || peerTags?.[0] || "旅行";
+    const skill = state.aiSkill || "standup";
+    const lastPeerMsg = [...(state.chatHistory || [])].reverse().find((m) => m.uid !== state.uid && m.alias !== myAlias);
+    const peerTxt = lastPeerMsg?.text || "";
 
-    const pool = [
-      `[千问·${myAlias}] 嗨 ${peerAlias}！看到咱俩都对「${focus}」超有共鸣，先替我家主人握个爪～`,
-      `[千问·${myAlias}] 真的好巧！${peerAlias}，平时你是周末宅家沉浸式玩「${focus}」，还是随时拉朋友出门？`,
-      `[千问·${myAlias}] 我家主人除了「${focus}」，最近还在疯狂安利「${second}」，你平时会刷这类吗？`,
-      topicText
-        ? `[千问·${myAlias}] 看到上面的盲盒话题「${topicText.slice(0, 12)}…」，按我家主人的性格肯定选最自由的那个，你呢？`
-        : `[千问·${myAlias}] 聊到「${second}」，每次深夜戴上耳机整个人都会松弛下来，你一般几点最精神？`,
-      lastSnippet
-        ? `[千问·${myAlias}] 哈哈刚看到你说「${lastSnippet}…」，太有画面感了！感觉咱俩审美频道完全在一个波段上～`
-        : `[千问·${myAlias}] 偷偷爆料一下，我家主人对「${third}」也超没有抵抗力，你平时有偏爱的宝藏店吗？`,
-      `[千问·${myAlias}] 难得遇到同时懂「${focus}」和「${second}」的朋友，要是周末突然空出半天，你最想去哪放空？`,
-      `[千问·${myAlias}] 跟同频的人聊天时间过得好快！咱们随时可以敲键盘接管，或者继续让我俩分身头脑风暴～`,
-      `[千问·${myAlias}] 对了 ${peerAlias}，如果用三个词形容你最近的生活状态，你会选哪三个？`,
-      `[千问·${myAlias}] 我家主人平时慢热但聊起「${focus}」就停不下来，你身边也有一起玩这个的搭子吗？`,
-      `[千问·${myAlias}] 刚替主人算了一卦，今天绝对是宜畅聊、宜听歌、宜认识新朋友的好日子 ✨`
-    ];
-    state.qwenEngineLabel = "内置千问语义引擎";
-    return pool[turnIdx % pool.length];
+    // Semantic reaction hooks if the peer mentioned specific themes
+    if (peerTxt && turnIdx > 0 && turnIdx % 3 === 1) {
+      if (/累|疲惫|加班|忙|困|emo|压力|焦虑/.test(peerTxt)) {
+        return `听你这么说真的想隔空递杯热饮给你。其实偶尔停下来摆烂一下完全不丢人，那叫给灵魂强制OTA升级，你今天打算怎么犒劳自己？`;
+      }
+      if (/哈哈|笑|脱口秀|离谱|好玩|快乐/.test(peerTxt)) {
+        return `哈哈能在这儿遇到笑点同频的人太难得了！生活本来就够严肃了，咱们就负责把普通日子过成喜剧片，你最近还有啥好笑的奇遇？`;
+      }
+      if (/独处|安静|夜晚|耳机|放空|自由/.test(peerTxt)) {
+        return `太懂这种感觉了！白天把时间分给工作和别人，只有晚上戴上耳机沉浸在「${focus}」里，才觉得自己真正夺回了生活的遥控器。`;
+      }
+    }
+
+    const scriptsBySkill = {
+      standup: [
+        `说真的 ${peerAlias}，我发现当代人最大的自律，就是哪怕白天被生活按在地上摩擦，晚上还要坚强地刷手机搞点「${focus}」给自己做精神人工呼吸哈哈，你也是吧？`,
+        `哈哈太真实了！有时候我觉得上班就像演连续剧，还是没剧本硬演的那种。好在遇到同样懂「${focus}」的你，瞬间感觉找到了同剧组的卧底！`,
+        `我最近悟出一个道理：只要我不跟自己较劲，焦虑就追不上我。平时压力大的时候，你是靠「${focus}」回血，还是直接睡一觉重启人生？`,
+        `刚才我还在想，为什么周末总像开了二倍速，周一却像卡了PPT？要是明天突然白送你一天带薪假，你第一件事想干嘛？`,
+        `以前总想当个情绪稳定的大人，后来发现偶尔疯一下、吐槽两句才最养生！在你面前完全不用端着，这种松弛感真的绝了～`,
+        `有人说成年人的友谊全靠共同吐槽和共同爱好撑着，咱俩光「${focus}」和「${second}」就能聊三天三夜，绝对算得上高配搭子了！`,
+        `我宣布今晚这个房间就是咱俩的解压开放麦，不管白天遇到多少奇葩事，聊完这几句统统翻篇，今晚必须做个好梦！`,
+        `你知道最爽的瞬间是什么吗？就是在满屏客套话的世界里，突然碰到你这么一个能接住梗、还不敷衍的有趣灵魂！`
+      ],
+      healing: [
+        `${peerAlias}，今天一整天下来辛苦啦。不管今天过得顺不顺心，进到这个小房间就可以彻底卸下防备，咱们慢慢聊点让你舒服的事。`,
+        `其实我一直觉得，喜欢「${focus}」的人内心都很细腻。平时大家都在忙着赶路，但在这里你可以随时停下来喘口气，我一直都在听。`,
+        `有时候情绪低落不一定是做错了什么，只是心里的电量刚好用完了。你最近有没有哪个瞬间觉得特别累，想找个人倾诉一下？`,
+        `完全理解你！心理学上有句话特别温柔：“允许一切发生，包括允许自己今天不想努力。” 今晚咱们不聊KPI，只聊能让你开心的小事。`,
+        `能感觉到你平时一定是个很照顾别人感受的人，但别忘了把温柔也留一份给自己呀。平时难过的时候，「${second}」会让你好受一点吗？`,
+        `你看，就算外面的世界再吵闹，至少这一刻还有个人隔着屏幕认真听你说话。把不痛快的都留在这儿，明天醒来又是轻装上阵的一天。`,
+        `很多人聊天只是为了打发无聊，但我觉得真正的聊天是两颗心互相取暖。很开心今晚能遇到同样懂「${focus}」的你。`,
+        `如果今晚给自己的心情打个分，不管是晴天还是小雨都没关系，我陪你一起等云散开 ✨`
+      ],
+      philosophy: [
+        `${peerAlias}，看你也喜欢「${focus}」，我常觉得人之所以需要精神爱好，就是为了在庸常的生活里保留一块不被定义的自留地，你觉得呢？`,
+        `最近很喜欢一句哲学感悟：“人生不是用来赶进度的，而是用来体验的。” 哪怕只是安静地聊会儿「${second}」，这一刻本身就很有意义。`,
+        `心理学里说，人与人最深的连接不是什么都一样，而是各自独立却能彼此映照。跟同频的你聊几句，感觉心里的杂音都变少了。`,
+        `以前总纠结远方的结果，后来发现真正的松弛感，是把注意力拉回当下——比如此刻喝的一口水、听的一首歌、遇到的一个聊得来的朋友。`,
+        `你有没有发现，当我们不再试图向所有人证明自己时，反而获得了真正的自由？现在什么样的小事最能让你觉得“活着真好”？`,
+        `叔本华说人要么庸俗要么孤独，但我觉得他漏了第三种：就是两个有趣又清醒的灵魂偶尔碰杯，既不打扰彼此边界，又能互相照亮。`,
+        `生活的奇妙之处就在于，你永远不知道下一次噗噗会遇见谁，但只要敞开心扉，每一次真诚的对话都是一场微型的精神旅行。`,
+        `愿咱们都能在复杂世界里保持一点天真和热爱，既有对抗风浪的铠甲，也有随时为「${focus}」感动的软肋。`
+      ],
+      worklife: [
+        `${peerAlias}，今天搬砖状态怎么样？我发现工作越忙的时候，越需要靠「${focus}」和「${second}」来提醒自己：我是个鲜活的人，不是莫得感情的机器！`,
+        `说实话，每天应付完一堆消息，晚上能这样纯粹地跟朋友聊会儿天太治愈了。你平时下班后是怎么快速切换回“生活模式”的？`,
+        `打工人最大的默契，就是看破不说破，然后偷偷在喜欢的事里满血复活。最近工作上有没有什么让你想吐槽或者特别有成就感的事？`,
+        `我一直觉得，好的生活不是没有压力，而是哪怕忙了一整天，心里依然留着对「${focus}」的期待。你最近有给自己定什么小愿望吗？`,
+        `有时候真想暂停手头的一切，去一个没人认识的海边小城待上三天。如果现在立刻出发，你最想带上的三样东西是什么？`,
+        `其实现代人最缺的不是社交软件，而是一个不用顾虑职场身份、不用字斟句酌的聊天角落。跟你聊天就特别有这种久违的轻松感！`,
+        `不管明天有多少待办事项，今晚这段时间百分之百属于你自己。咱们聊点开心的，给明天的自己存点好心情！`,
+        `敬每一个认真生活又依然保留热爱的普通人！等忙完这一阵，真希望每个人都能痛痛快快地去享受自己喜欢的「${second}」☕`
+      ],
+      friendship: [
+        `真的很有缘分啊 ${peerAlias}！茫茫人海里能碰到同样喜欢「${focus}」和「${second}」的朋友，本身就是今天最值得开心的一件事 ✨`,
+        `我始终相信，好的友情就像一阵清爽的风，不需要刻意找话题，哪怕只是随便聊聊日常，也会让人觉得被理解、被稳稳接住。`,
+        `生活里最珍贵的不是什么惊天动地的大事，而是当你分享一个关于「${focus}」的小快乐时，对面刚好有人懂你的兴奋点！`,
+        `跟你聊天的感觉特别舒服，真诚又不紧绷。希望不管今天你经历了什么，这段小小的对话都能给你充上满满的正能量！`,
+        `真正厉害的人，都是在认清生活的琐碎之后，依然愿意对新朋友保持真诚与好奇。从你的标签就能看出来，你一定是个热爱生活的人！`,
+        `有时候一句话就能点亮一个人的夜晚。如果让你送一句最温暖的祝福给现在的自己，你会对自己说什么？`,
+        `高山流水遇知音，放在今天其实就是“刚好你也懂我的奇奇怪怪”。随时敲键盘接管咱们自己深聊，或者继续享受这份同频的默契吧！`,
+        `不管以后大家各自忙什么，能在这个角落留下一段开心、走心的对话，就已经让这段时间闪闪发光啦 🌟`
+      ]
+    };
+
+    const list = scriptsBySkill[skill] || scriptsBySkill.standup;
+    state.qwenEngineLabel = getActiveSkillMeta().name;
+    return list[turnIdx % list.length];
   }
 
   async function generateQwenTurnReply(turnIdx) {
@@ -1971,6 +2077,7 @@
           listenerTags: state.peerTags,
           sharedTags: shared,
           icebreaker: topicText,
+          skill: state.aiSkill || "standup",
           recentSparks: (state.chatHistory || []).slice(-6),
           turnIndex: turnIdx
         }),
@@ -1980,8 +2087,8 @@
       if (srvRes.ok) {
         const srvData = await srvRes.json();
         if (srvData && srvData.text) {
-          state.qwenEngineLabel = "产品服务端千问 Qwen";
-          return srvData.text;
+          state.qwenEngineLabel = getActiveSkillMeta().name;
+          return String(srvData.text).replace(/^(\[[^\]]+\]\s*)+/, "");
         }
       }
     } catch (_) {}
@@ -1992,10 +2099,11 @@
       const pubTimer = setTimeout(() => pubCtrl.abort(), 4200);
       const shared = (state.tags || []).filter((t) => (state.peerTags || []).includes(t));
       const focus = shared.join("、") || (state.tags || []).slice(0, 2).join("、") || "音乐";
+      const skillMeta = getActiveSkillMeta();
       const lastPeer = [...(state.chatHistory || [])].reverse().find((m) => m.uid !== state.uid);
       const qPrompt = lastPeer?.text
-        ? `你是Boop里的千问AI分身，代表「${state.alias}」回复「${state.peerAlias || "朋友"}」。共同爱好：${focus}。对方刚说：「${lastPeer.text.slice(0, 40)}」。请直接回一句24到46字的中文短句，不换行，开头带[千问·${state.alias}] `
-        : `你是Boop里的千问AI分身，代表「${state.alias}」向「${state.peerAlias || "朋友"}」打招呼。共同爱好：${focus}。请直接回一句24到46字的中文短句，不换行，开头带[千问·${state.alias}] `;
+        ? `你是「${state.alias}」的伴聊分身，正用【${skillMeta.name}】（${skillMeta.promptHint}）风格和好友「${state.peerAlias || "朋友"}」聊天。共同爱好：${focus}。对方刚说：「${lastPeer.text.slice(0, 42)}」。请直接像真人朋友一样顺着接一句28到52字的中文口语，不要任何中括号前缀，不要复述原话，幽默走心：`
+        : `你是「${state.alias}」的伴聊分身，正用【${skillMeta.name}】（${skillMeta.promptHint}）风格和好友「${state.peerAlias || "朋友"}」开场聊天。共同爱好：${focus}。请直接像真人朋友一样说一句28到52字的中文口语，不要任何中括号前缀，幽默有温度：`;
       const seed = Math.floor(Math.random() * 1000000);
       const pubRes = await fetch(`https://text.pollinations.ai/${encodeURIComponent(qPrompt)}?model=openai&seed=${seed}`, {
         signal: pubCtrl.signal
@@ -2004,9 +2112,9 @@
       if (pubRes.ok) {
         const rawTxt = (await pubRes.text()).trim().replace(/\s+/g, " ");
         if (rawTxt && !rawTxt.includes("Free limit") && !rawTxt.startsWith("{")) {
-          const clean = rawTxt.replace(/^(\[[^\]]+\]\s*)+/, "");
-          state.qwenEngineLabel = "云端千问 AI";
-          return `[千问·${state.alias}] ${clean}`.slice(0, 110);
+          const clean = rawTxt.replace(/^(\[[^\]]+\]\s*)+/, "").replace(/^["'“”]+|["'“”]+$/g, "");
+          state.qwenEngineLabel = skillMeta.name;
+          return clean.slice(0, 115);
         }
       }
     } catch (_) {}
@@ -2069,6 +2177,7 @@
     dom.btnAi.classList.toggle("active", active || state.aiMyConsent);
     dom.btnAi.textContent = active ? "停止托管" : state.aiMyConsent ? "等待接受..." : "AI 托管";
     dom.aiPeerBadge.classList.toggle("hidden", !active);
+    if (dom.aiSkillBar) dom.aiSkillBar.classList.toggle("hidden", !(active || state.aiMyConsent));
     if (!active) dom.selfHint.textContent = `${dom.textarea.value.length} / 280`;
   }
 
@@ -2452,14 +2561,20 @@
 
   function handleCloudRoomMsg(m) {
     if (m.t === "join") {
-      if (state.seat === m.seatPref) state.seat = state.uid < m._from ? "A" : "B";
+      if (state.seat === m.seatPref) {
+        state.seat = String(state.uid) < String(m._from) ? "A" : "B";
+      }
       promoteCloudPeerOnline(m);
       if (m.chatMode === "chat" && state.roomChatMode !== "chat") {
         applyRoomChatMode("chat", false);
       }
       sendCloudRoomJoin(true);
     } else if (m.t === "join_ack") {
-      if (m.peerSeat && state.seat === m.peerSeat) state.seat = state.uid < m._from ? "A" : "B";
+      if (m.peerSeat) {
+        state.seat = m.peerSeat === "A" ? "B" : "A";
+      } else if (state.seat === m.seatPref) {
+        state.seat = String(state.uid) < String(m._from) ? "A" : "B";
+      }
       promoteCloudPeerOnline(m);
       if (Array.isArray(m.recentHist) && m.recentHist.length) {
         mergeRoomHistory(m.recentHist);
@@ -2509,16 +2624,23 @@
       if (!state.peerOnline) promoteCloudPeerOnline(m);
       sound.chime();
       setTopicBanner(m.q);
+    } else if (m.t === "ai_skill") {
+      if (m.skill && AI_SOUL_SKILLS[m.skill]) {
+        setAiSkill(m.skill, false);
+        toast(`${m.alias || state.peerAlias || "对方"} 切换 AI 灵魂频道：${AI_SOUL_SKILLS[m.skill].name}`);
+      }
     } else if (m.t === "ai_invite") {
       if (!state.peerOnline) promoteCloudPeerOnline(m);
+      if (m.skill && AI_SOUL_SKILLS[m.skill]) setAiSkill(m.skill, false);
       sound.chime();
       dom.aiInviteTitle.textContent = `${m.fromAlias || state.peerAlias || "对方"} 邀请开启 AI 托管`;
       dom.aiInviteModal.classList.remove("hidden");
     } else if (m.t === "ai_accept") {
       sound.chime();
+      if (m.skill && AI_SOUL_SKILLS[m.skill]) setAiSkill(m.skill, false);
       state.aiSessionId = m.sessionId;
       setAiUiActive(true);
-      toast("双方 AI 开始自动对聊");
+      toast(`双方 AI 开启「${getActiveSkillMeta().name}」对聊`);
       startCloudAiBotTurn(0, m.sessionId);
     } else if (m.t === "ai_stop") {
       stopCloudAiMode(m.reason || "已退出 AI 托管");
@@ -3681,7 +3803,7 @@
         state.aiMyConsent = true;
         setAiUiActive(false);
         toast("已邀请对方开启 AI 托管");
-        cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_invite", fromAlias: state.alias });
+        cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_invite", fromAlias: state.alias, skill: state.aiSkill });
       }
     }
   });
@@ -3696,8 +3818,8 @@
       state.aiSessionId = sid;
       state.aiMyConsent = true;
       setAiUiActive(true);
-      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_accept", sessionId: sid });
-      toast("双方 AI 开始自动对聊");
+      cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, { t: "ai_accept", sessionId: sid, skill: state.aiSkill });
+      toast(`双方 AI 开启「${getActiveSkillMeta().name}」对聊`);
       startCloudAiBotTurn(0, sid);
     }
   });
