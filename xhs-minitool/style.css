@@ -568,6 +568,13 @@ textarea {
   overflow-y: auto;
 }
 
+.stream-empty-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+  padding: 14px 8px;
+}
+
 .stream-item {
   padding: 5px 9px;
   border-radius: 12px;
@@ -781,6 +788,14 @@ textarea {
 
 .self-textarea::-webkit-input-placeholder {
   color: var(--text-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.self-textarea::placeholder {
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .self-foot {

@@ -870,7 +870,7 @@ button, input, select, textarea {
 }
 
 .peer-live-words.muted {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--text-3);
 }
@@ -953,9 +953,9 @@ button, input, select, textarea {
 .chat-empty-hint {
   margin: auto;
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-3);
-  padding: 24px 16px;
+  padding: 20px 16px;
 }
 
 .chat-msg-row {
@@ -1179,7 +1179,7 @@ button, input, select, textarea {
 
 #live-textarea::placeholder {
   color: var(--text-3);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 400;
 }
 

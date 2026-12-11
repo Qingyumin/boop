@@ -25,12 +25,12 @@
       score: 96,
       tags: "INFP · 落日飞车 · 治愈电台",
       status: "在线",
-      greet: "嗨！这里是糖果粉树洞电台～在下方随便敲几个字，体验「没有发送键」的实时共鸣吧！",
+      greet: "开始畅聊吧",
       replies: [
         "看到你一个字一个字敲出来，比直接收到冷冰冰的消息有温度多了～",
         "哇，这个想法好戳我！如果现在就能出发，你最想带谁一起？",
         "我刚刚看到你犹豫改了两个字哈哈，不用拘谨，想到啥敲啥最自在！",
-        "噗噗接住啦！这种不用等「对方正在输入...」的感觉是不是很奇妙？",
+        "噗噗接住啦！这种实时同频的感觉是不是很奇妙？",
         "太懂这种松弛感了！给此刻的自己点一束漫天烟花庆祝一下吧～"
       ]
     },
@@ -40,11 +40,11 @@
       score: 94,
       tags: "深夜歌单 · 独立电影 · 猫系慢热",
       status: "在线",
-      greet: "喵～这里是安静治愈的树洞角落，敲完点「翻篇」就像把心事吹进晚风里！",
+      greet: "开始畅聊吧",
       replies: [
         "喵呜～拍拍你的脑袋，今天所有的疲惫都在翻篇这一刻清零啦！",
         "这句好适合写进深夜歌单的评论区呀，再多跟我聊两句嘛～",
-        "捕捉到你的键盘小节拍！不用按发送键，本喵在屏幕对面实时听着呢～",
+        "捕捉到你的键盘小节拍！本喵在屏幕对面实时听着呢～",
         "哈哈太真实了！给你递一杯冰镇薄荷汽水，干杯！"
       ]
     },
@@ -54,7 +54,7 @@
       score: 92,
       tags: "ENFP · 科幻漫游 · 奇思妙想",
       status: "在线",
-      greet: "叮！灵感信号已接通～也可以点上方「同屏双人对噗」，和身边的朋友面对面玩！",
+      greet: "开始畅聊吧",
       replies: [
         "脑洞雷达瞬间亮灯！顺着这个思路往下想，说不定会诞生超酷的故事！",
         "收到来自地球的实时电波～连你打字停顿的呼吸感都超清晰！",
@@ -472,7 +472,7 @@
       dom.btnPersona.classList.add("hidden");
       if (dom.btnFavPeer) dom.btnFavPeer.classList.add("hidden");
       dom.peerName.textContent = "对面好友 · 座位 B";
-      dom.peerLiveText.textContent = dom.duetBInput.value || "把手机平放在桌面，两个人上下分屏实时敲字对噗吧～";
+      dom.peerLiveText.textContent = dom.duetBInput.value || "开始畅聊吧";
       dom.statusSub.textContent = "同屏面对面双人对噗 · 零网络纯本地";
     } else {
       dom.duetBRow.classList.add("hidden");
@@ -594,8 +594,15 @@
 
   function renderStreamList() {
     if (!dom.streamList) return;
-    dom.streamCount.textContent = "本局留痕 · " + state.streamItems.length + " 条（仅存当前会话）";
+    dom.streamCount.textContent = "本局留痕 · " + state.streamItems.length + " 条";
     dom.streamList.innerHTML = "";
+    if (state.streamItems.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "stream-empty-hint";
+      empty.textContent = "开始畅聊吧";
+      dom.streamList.appendChild(empty);
+      return;
+    }
     for (var i = 0; i < state.streamItems.length; i++) {
       var item = state.streamItems[i];
       var row = document.createElement("div");
@@ -758,7 +765,7 @@
     ctx.fillText("本局噗噗互动 " + (state.boopCount + 1) + " 次 · 纯本地安全生成", 48, 868);
     ctx.fillStyle = inkMain;
     ctx.font = "bold 22px sans-serif";
-    ctx.fillText("在小红书打开「Boop 噗噗」一起玩", 48, 906);
+    ctx.fillText("打开「Boop 噗噗」一起玩", 48, 906);
   }
 
   async function createPosterFilePath() {
@@ -1069,7 +1076,7 @@
     dom.btnSaveAlbum.addEventListener("click", async function () {
       var miniTool = getMiniToolApi();
       if (!miniTool || typeof miniTool.saveImageToPhotosAlbum !== "function") {
-        showToast("请在小红书 App 内打开以保存到系统相册");
+        showToast("当前环境暂不支持直接保存到系统相册");
         return;
       }
       var filePath = await createPosterFilePath();
@@ -1084,7 +1091,7 @@
     dom.btnShareCard.addEventListener("click", async function () {
       var miniTool = getMiniToolApi();
       if (!miniTool || typeof miniTool.interactionOpenApi !== "function") {
-        showToast("请在小红书 App 笔记内打开以晒到评论区");
+        showToast("当前环境暂不支持直接晒到评论区");
         return;
       }
       var filePath = await createPosterFilePath();
@@ -1104,20 +1111,20 @@
     dom.btnPostNote.addEventListener("click", async function () {
       var miniTool = getMiniToolApi();
       if (!miniTool || typeof miniTool.postNote !== "function") {
-        showToast("请在小红书 App 内打开以一键发笔记");
+        showToast("当前环境暂不支持一键发笔记");
         return;
       }
       var filePath = await createPosterFilePath();
       try {
         await miniTool.postNote({
           title: "没有发送键的糖果粉树洞小玩具",
-          content: "敲下的每个字都能实时跳动，聊完一句点翻篇就像把小纸条吹进晚风里～ #治愈系小工具 #树洞 #灵感笔记 #小红书互动小工具",
+          content: "敲下的每个字都能实时跳动，聊完一句点翻篇就像把小纸条吹进晚风里～ #治愈系小工具 #树洞 #灵感笔记",
           pageType: "photo_publish",
           mediaInfo: {
             image_resources: [{ url: filePath }]
           }
         });
-        showToast("已打开小红书笔记发布页");
+        showToast("已打开笔记发布页");
       } catch (err) {
         showToast("拉起发布页未完成，请稍后重试");
       }

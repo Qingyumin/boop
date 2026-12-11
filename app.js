@@ -1561,7 +1561,7 @@
   });
 
   // =========================================================================
-  // DUAL CHAT MODE ENGINE (噗噗瞬时翻篇 ⇄ 微信式畅聊留痕 + 历史记录持久化)
+  // DUAL CHAT MODE ENGINE (噗噗瞬时翻篇 ⇄ 畅聊留痕 + 历史记录持久化)
   // =========================================================================
   function getHistoryStoreKey(code) {
     return `${storePrefix}hist_${String(code || "").toUpperCase()}`;
@@ -1631,10 +1631,10 @@
     if (dom.chatStreamCount) {
       dom.chatStreamCount.textContent = state.chatHistory.length > 0
         ? `畅聊记录 · ${state.chatHistory.length} 条消息`
-        : "畅聊记录 · 回车发送并保留";
+        : "畅聊记录";
     }
     if (state.chatHistory.length === 0) {
-      dom.chatHistoryList.innerHTML = `<div class="chat-empty-hint">像微信一样直接互聊，历史消息自动保存；<br/>对方正在敲的字也会在下方实时浮现 ✨</div>`;
+      dom.chatHistoryList.innerHTML = `<div class="chat-empty-hint">开始畅聊吧</div>`;
       return;
     }
     dom.chatHistoryList.innerHTML = state.chatHistory.map((m) => {
@@ -1690,9 +1690,7 @@
     if (dom.chatStreamBox) dom.chatStreamBox.classList.toggle("hidden", m !== "chat");
     if (dom.btnFlip) dom.btnFlip.textContent = m === "chat" ? "发送" : "翻篇";
     if (dom.textarea) {
-      dom.textarea.placeholder = m === "chat"
-        ? "像微信一样输入消息，回车发送并保留记录..."
-        : "直接打字，实时同步，回车翻篇...";
+      dom.textarea.placeholder = "开始畅聊吧";
     }
     if (!state.aiMutualActive && dom.selfHint) {
       dom.selfHint.textContent = `${dom.textarea.value.length} / 280`;
@@ -2174,7 +2172,7 @@
     updatePeerHeader();
     if (wasOffline && dom.peerWordsWrap.classList.contains("muted")) {
       sound.chime();
-      setPeerPlaceholder(`${state.peerAlias} 已在房间，直接打字`);
+      setPeerPlaceholder(`${state.peerAlias} 已在房间，开始畅聊吧`);
     } else if (wasOffline) {
       sound.chime();
     }
@@ -2614,7 +2612,7 @@
         updatePeerHeader();
         if (state.peerOnline && msg.event === "joined") {
           sound.chime();
-          setPeerPlaceholder(`${state.peerAlias} 已在房间，直接打字`);
+          setPeerPlaceholder(`${state.peerAlias} 已在房间，开始畅聊吧`);
         } else if (!state.peerOnline) {
           setAiUiActive(false);
           setPeerPlaceholder("对方已离开房间");
@@ -2934,7 +2932,7 @@
     dom.selfHint.textContent = "0 / 280";
     updatePeerHeader();
     renderChatHistory();
-    if (state.peerOnline) setPeerPlaceholder(`已接通 ${state.peerAlias}，直接打字`);
+    if (state.peerOnline) setPeerPlaceholder(`已接通 ${state.peerAlias}，开始畅聊吧`);
     else setPeerPlaceholder(`点上方 #${state.roomCode} 复制链接邀朋友`);
     setTimeout(() => dom.textarea.focus(), 80);
   }
