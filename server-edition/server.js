@@ -258,6 +258,10 @@ function findIdleClientByUid(uid) {
   for (const c of set) {
     if (!c.socket.destroyed && !c.roomCode) return c;
   }
+  // Fallback: if the peer has an active socket that was left in a solo/stale room, allow calling them
+  for (const c of set) {
+    if (!c.socket.destroyed) return c;
+  }
   return null;
 }
 
@@ -503,14 +507,21 @@ function leaveCurrentRoom(client, shouldBroadcastLobby = true) {
     if (room.seats.size === 0) {
       rooms.delete(room.code);
     } else {
-      broadcastAiState(room, `${client.alias} 已离开房间，AI 托管自动解除`);
-      broadcastRoom(room, {
-        type: "roster_update",
-        event: "left",
-        actorSeat: prevSeat,
-        actorAlias: client.alias,
-        roster: buildRoster(room)
-      });
+      // When one party exits a 1-on-1 chat, cleanly dissolve the session for the remaining peer too
+      // so neither side gets stuck in an empty room with "in_room / 在聊" status!
+      for (const [remSeat, remPeer] of Array.from(room.seats.entries())) {
+        room.seats.delete(remSeat);
+        remPeer.roomCode = null;
+        remPeer.seat = null;
+        safeSend(remPeer, {
+          type: "roster_update",
+          event: "left",
+          actorSeat: prevSeat,
+          actorAlias: client.alias,
+          roster: { A: { online: false }, B: { online: false } }
+        });
+      }
+      rooms.delete(room.code);
     }
   }
 

@@ -1534,10 +1534,10 @@
       dom.graphSelectedCard.classList.add("hidden");
       return;
     }
-    const busy = peer.presence === "in_room";
     const locArea = peer.locLabel || peer.city || "";
     const distReal = peer.geoText || (typeof peer.geoKm === "number" ? Engine.formatPhysicalDistance(peer.geoKm) : "");
     const shared = (peer.sharedTags && peer.sharedTags.length ? peer.sharedTags : (peer.tags || [])).slice(0, 3);
+    const btnText = state.prefChatMode === "chat" ? "畅聊" : "噗噗";
 
     dom.graphSelectedCard.classList.remove("hidden");
     dom.graphSelectedCard.innerHTML = `
@@ -1554,8 +1554,8 @@
           </div>
         </div>
       </div>
-      <button type="button" class="btn-boop ${busy ? "busy" : ""}" data-call-uid="${esc(peer.uid)}" ${busy ? "disabled" : ""}>
-        ${busy ? "在聊" : (state.prefChatMode === "chat" ? "畅聊" : "噗噗")}
+      <button type="button" class="btn-boop" data-call-uid="${esc(peer.uid)}">
+        ${btnText}
       </button>
     `;
   });
@@ -2075,7 +2075,10 @@
       return;
     }
 
-    if (msg.t === "ring" && msg.to === state.uid && !state.roomCode) {
+    if (msg.t === "ring" && msg.to === state.uid) {
+      if (state.roomCode) {
+        leaveCurrentRoom(true);
+      }
       state.activeCallId = msg.callId;
       state.activeCallPeer = {
         uid: msg._from,
@@ -2309,11 +2312,8 @@
       if (dom.btnKeep.classList.contains("active")) finalizeCloudBond();
       else toast(`${state.peerAlias || "对方"} 点亮了收藏`);
     } else if (m.t === "leave") {
-      stopCloudAiMode();
-      state.peerOnline = false;
-      updatePeerHeader();
-      setPeerPlaceholder(`${state.peerAlias || "对方"} 已离开房间`);
-      toast(`${state.peerAlias || "对方"} 已离开房间`);
+      toast(`${state.peerAlias || "对方"} 已退出本次聊天`);
+      leaveCurrentRoom(true);
     }
   }
 
@@ -2613,6 +2613,9 @@
         if (state.peerOnline && msg.event === "joined") {
           sound.chime();
           setPeerPlaceholder(`${state.peerAlias} 已在房间，开始畅聊吧`);
+        } else if (!state.peerOnline && msg.event === "left") {
+          toast(`${msg.actorAlias || "对方"} 已退出本次聊天`);
+          leaveCurrentRoom(true);
         } else if (!state.peerOnline) {
           setAiUiActive(false);
           setPeerPlaceholder("对方已离开房间");
@@ -2824,12 +2827,11 @@
             (f.peerAlias && p.alias === simpZh(f.peerAlias))
           );
           const isOnline = Boolean(livePeer);
-          const isBusy = Boolean(livePeer && livePeer.presence === "in_room");
           const alias = simpZh(livePeer?.alias || f.peerAlias || "常聊伙伴");
           const avatar = livePeer?.avatar || f.peerAvatar || "av_astro";
           const locArea = simpZh(livePeer?.locLabel || livePeer?.city || f.peerLoc || "");
           const distStr = livePeer?.geoText ? `相距 ${livePeer.geoText}` : "";
-          const statusStr = isOnline ? (isBusy ? "在聊中" : "在线") : "离线";
+          const statusStr = isOnline ? "在线" : "离线";
           const metaStr = [locArea, distStr].filter(Boolean).join(" · ");
           const tags = (livePeer?.tags && livePeer.tags.length ? livePeer.tags : (f.peerTags || [])).slice(0, 4);
           const caps = tags.map((t) => {
@@ -2843,7 +2845,7 @@
                 <img class="avatar-sm" src="${Engine.resolveAvatarUrl(avatar)}" alt="" />
                 <div class="person-info">
                   <div class="person-head" style="flex-wrap:wrap;">
-                    <span class="dot ${isOnline && !isBusy ? "" : "off"}"></span>
+                    <span class="dot ${isOnline ? "" : "off"}"></span>
                     <span class="person-name">${esc(alias)}</span>
                     <span class="match-score-pill">${esc(statusStr)}</span>
                     ${f.channelPin ? `<span class="mini-cap">#${esc(f.channelPin)}</span>` : ""}
@@ -2854,8 +2856,8 @@
               </div>
               <div class="fav-actions">
                 ${isOnline && livePeer?.uid ? `
-                  <button type="button" class="btn-boop ${isBusy ? "busy" : ""}" data-call-uid="${esc(livePeer.uid)}" ${isBusy ? "disabled" : ""}>
-                    ${isBusy ? "在聊" : (state.prefChatMode === "chat" ? "畅聊" : "噗噗")}
+                  <button type="button" class="btn-boop" data-call-uid="${esc(livePeer.uid)}">
+                    ${state.prefChatMode === "chat" ? "畅聊" : "噗噗"}
                   </button>
                 ` : (f.channelPin ? `
                   <button type="button" class="btn-ghost" style="height:34px;padding:0 12px;font-size:12px;" data-rejoin-pin="${esc(f.channelPin)}">常聊房</button>
@@ -2883,7 +2885,6 @@
       `;
     } else {
       dom.peopleList.innerHTML = visiblePeers.map((p) => {
-        const busy = p.presence === "in_room";
         const isSpot = state.spotlightUid && p.uid === state.spotlightUid;
         const peerWeights = Engine.getCapsuleWeights(p.tags || []);
         const locArea = simpZh(p.locLabel || p.city || "");
@@ -2899,7 +2900,7 @@
               <img class="avatar-sm" src="${Engine.resolveAvatarUrl(p.avatar)}" alt="" />
               <div class="person-info">
                 <div class="person-head" style="flex-wrap:wrap;">
-                  <span class="dot ${busy ? "off" : ""}"></span>
+                  <span class="dot"></span>
                   <span class="person-name">${esc(p.alias)}</span>
                   <span class="match-score-pill">契合 ${p.resonanceScore}%</span>
                 </div>
@@ -2907,8 +2908,8 @@
                 <div class="person-pills">${caps}</div>
               </div>
             </div>
-            <button type="button" class="btn-boop ${busy ? "busy" : ""}" data-call-uid="${esc(p.uid)}" ${busy ? "disabled" : ""}>
-              ${busy ? "在聊" : (state.prefChatMode === "chat" ? "畅聊" : "噗噗")}
+            <button type="button" class="btn-boop" data-call-uid="${esc(p.uid)}">
+              ${state.prefChatMode === "chat" ? "畅聊" : "噗噗"}
             </button>
           </div>
         `;
@@ -3539,29 +3540,38 @@
   });
 
   // Explicit Exit Room Button
-  function leaveCurrentRoom() {
+  function leaveCurrentRoom(fromPeerLeave = false) {
     stopCloudAiMode();
     clearInterval(state.cloudRoomHeartbeat);
     fx.clear();
     if (state.mode === "ws") {
-      wsSend({ type: "leave_room" });
+      if (!fromPeerLeave) wsSend({ type: "leave_room" });
     } else {
       if (state.roomCode) {
         const oldTopic = `${CLOUD_ROOM_PREFIX}${state.roomCode}`;
-        cloudPub(oldTopic, { t: "leave", alias: state.alias });
+        if (!fromPeerLeave) cloudPub(oldTopic, { t: "leave", alias: state.alias });
         setTimeout(() => cloudUnsub(oldTopic), 250);
       }
       state.roomCode = "";
       state.peerOnline = false;
       announceCloudPresence();
+      setTimeout(announceCloudPresence, 300);
     }
     state.roomCode = "";
     state.peerOnline = false;
+    // Clear any stale 'in_room' marker on peers so exiting a chat immediately allows re-booping/re-chatting
+    for (const p of state.cloudPeersMap.values()) {
+      if (p.presence === "in_room") p.presence = "idle";
+    }
+    state.peers = (state.peers || []).map((p) => ({
+      ...p,
+      presence: p.presence === "in_room" ? "idle" : p.presence
+    }));
     showView(dom.vLobby);
     renderLobby();
   }
 
-  dom.btnLeave.addEventListener("click", leaveCurrentRoom);
+  dom.btnLeave.addEventListener("click", () => leaveCurrentRoom(false));
 
   // One-Tap Local Trace Wipe (Zero-Registration Privacy Guarantee)
   if (dom.btnWipeLocal) {
