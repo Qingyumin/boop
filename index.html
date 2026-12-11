@@ -364,6 +364,23 @@
           <div id="edit-dim-pool" class="dim-pool"></div>
         </div>
 
+        <!-- 本地/云端通义千问 Qwen AI 托管配置 -->
+        <div class="qwen-config-box">
+          <div class="qwen-config-head">
+            <span style="font-weight:600;color:var(--text-1);">🤖 通义千问 Qwen · 本地/云端 AI 托管</span>
+            <span id="qwen-status-badge" class="mini-cap match">已启用 · 无限对聊</span>
+          </div>
+          <div class="qwen-config-grid">
+            <select id="edit-qwen-provider" class="compact-input" style="font-size:12px;height:34px;">
+              <option value="auto">智能路由（本地千问 Ollama → 百炼/硅基千问 → 内置千问对话库）</option>
+              <option value="ollama">本机千问 Ollama (http://127.0.0.1:11434/v1 · qwen2.5)</option>
+              <option value="dashscope">阿里云百炼千问 (dashscope.aliyuncs.com · qwen-plus)</option>
+              <option value="siliconflow">硅基流动免费千问 (api.siliconflow.cn · Qwen2.5-7B)</option>
+            </select>
+            <input id="edit-qwen-key" class="compact-input" style="font-size:12px;height:34px;" type="password" placeholder="选填：百炼 / 硅基流动 API Key（仅存本机，不填自动走本地/免Key千问）" />
+          </div>
+        </div>
+
         <div class="privacy-wipe-bar">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="privacy-wipe-note">不绑手机号 · 仅存本机</span>

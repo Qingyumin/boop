@@ -1251,6 +1251,29 @@ button, input, select, textarea {
   white-space: nowrap;
 }
 
+.qwen-config-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qwen-config-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.qwen-config-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .privacy-wipe-bar {
   margin-top: 2px;
   padding-top: 12px;

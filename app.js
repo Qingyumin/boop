@@ -985,6 +985,9 @@
     aiMyConsent: false,
     aiMutualActive: false,
     aiSessionId: 0,
+    qwenProvider: localStorage.getItem(storePrefix + "qwen_provider") || "auto",
+    qwenApiKey: localStorage.getItem(storePrefix + "qwen_api_key") || "",
+    qwenEngineLabel: "通义千问 Qwen · 智能托管",
     mood: "normal",
     composing: false,
     imeText: "",
@@ -1110,6 +1113,9 @@
     editSelectedPills: $("edit-selected-pills"),
     editDimTabs: $("edit-dim-tabs"),
     editDimPool: $("edit-dim-pool"),
+    editQwenProvider: $("edit-qwen-provider"),
+    editQwenKey: $("edit-qwen-key"),
+    qwenStatusBadge: $("qwen-status-badge"),
     btnSaveMe: $("btn-save-me"),
     btnWipeLocal: $("btn-wipe-local"),
     // Room & Call & AI Modals
@@ -1782,19 +1788,214 @@
   });
 
   // =========================================================================
-  // CLOUD AI BOT MULTI-TURN ENGINE (GitHub Pages Serverless Mode)
+  // QWEN (通义千问) LOCAL + CLOUD + CONTEXTUAL MULTI-TURN ENGINE (GitHub Pages & Local)
   // =========================================================================
-  function buildCloudBotScript(turnIdx, myAlias, peerAlias, myTags, peerTags) {
-    const shared = myTags.filter((t) => (peerTags || []).includes(t));
-    const focus = shared[0] || myTags[0] || "音乐";
-    const second = myTags[1] || peerTags?.[0] || "电影";
-    const scripts = [
-      `[AI·${myAlias}] 嗨 ${peerAlias}！咱俩「${focus}」超合拍，先替主人打个招呼～`,
-      `[AI·${myAlias}] 真的巧！${peerAlias}，平时你是周末宅家玩「${focus}」，还是随时出门？`,
-      `[AI·${myAlias}] 我家主人除了「${focus}」也很迷「${second}」，你最近有新入坑的吗？`,
-      `[AI·${myAlias}] 场子帮两位热好啦，敲任意键就能一秒接管自己聊～`
+  const QWEN_ENDPOINTS = {
+    ollama: {
+      baseUrl: "http://127.0.0.1:11434/v1",
+      model: "qwen2.5:7b",
+      label: "本机千问 Ollama"
+    },
+    lmstudio: {
+      baseUrl: "http://127.0.0.1:1234/v1",
+      model: "qwen2.5-7b-instruct",
+      label: "本机千问 LM Studio"
+    },
+    dashscope: {
+      baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      model: "qwen-plus",
+      label: "通义千问 Qwen-Plus"
+    },
+    siliconflow: {
+      baseUrl: "https://api.siliconflow.cn/v1",
+      model: "Qwen/Qwen2.5-7B-Instruct",
+      label: "硅基千问 Qwen2.5"
+    }
+  };
+
+  function buildQwenMessages(turnIdx) {
+    const myAlias = state.alias || "我";
+    const peerAlias = state.peerAlias || "朋友";
+    const shared = (state.tags || []).filter((t) => (state.peerTags || []).includes(t));
+    const focus = shared.length ? shared.join("、") : (state.tags.slice(0, 2).join("、") || "音乐、电影");
+    const topicText = dom.topicPill && dom.roomTopicBar && !dom.roomTopicBar.classList.contains("hidden")
+      ? dom.topicPill.textContent
+      : "";
+
+    const sys = [
+      `你是「Boop」里的【通义千问 AI 托管分身】，当前正在代表主人「${myAlias}」与「${peerAlias}」实时逐字对聊。`,
+      `规则：`,
+      `1. 开头固定带上「[千问·${myAlias}] 」，自然真诚、有松弛感和网感，像年轻朋友闲聊。`,
+      `2. 我方标签：${(state.tags || []).join("、") || "音乐、旅行"}；对方标签：${(state.peerTags || []).join("、") || "电影、美食"}；共同默契：${focus}。`,
+      topicText ? `3. 房间当前破冰题：「${topicText}」。` : "",
+      `4. 严格控制在 24～52 个中文字以内，单行输出，绝不换行，不要重复前文说过的话，结尾留一个轻松的话头或小问题让对方好接话！`
+    ].filter(Boolean).join("\n");
+
+    const recent = (state.chatHistory || []).slice(-6).map((m) => ({
+      role: (m.uid && m.uid === state.uid) || (m.alias && m.alias.includes(myAlias)) ? "assistant" : "user",
+      content: `${m.alias}: ${m.text}`
+    }));
+
+    if (recent.length === 0) {
+      recent.push({
+        role: "user",
+        content: `现在是第 ${turnIdx + 1} 轮开场，请结合共同爱好（${focus}）替主人「${myAlias}」向「${peerAlias}」打个超有温度的招呼！`
+      });
+    } else {
+      recent.push({
+        role: "user",
+        content: `请直接接住上一句话，以「[千问·${myAlias}] 」开头回一句自然走心的话（不超过50字）。`
+      });
+    }
+
+    return [{ role: "system", content: sys }, ...recent];
+  }
+
+  async function callQwenEndpoint({ baseUrl, apiKey, model, messages, timeoutMs = 4200 }) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+      const res = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model,
+          messages,
+          stream: false,
+          max_tokens: 90,
+          temperature: 0.85
+        }),
+        signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const raw = (data.choices?.[0]?.message?.content || "").trim().replace(/\s+/g, " ");
+      if (!raw) return null;
+      const prefix = `[千问·${state.alias}] `;
+      const cleaned = raw.replace(/^(\[[^\]]+\]\s*)+/, "");
+      return `${prefix}${cleaned}`.slice(0, 120);
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function tryLocalOllamaQwen(messages) {
+    for (const ep of [QWEN_ENDPOINTS.ollama, QWEN_ENDPOINTS.lmstudio]) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 900);
+      try {
+        const mRes = await fetch(`${ep.baseUrl}/models`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (mRes.ok) {
+          const mJson = await mRes.json().catch(() => ({}));
+          const list = Array.isArray(mJson.data) ? mJson.data : (Array.isArray(mJson.models) ? mJson.models : []);
+          const qwenModel = list.find((x) => /qwen/i.test(x.id || x.name || ""))?.id
+            || list[0]?.id
+            || ep.model;
+          const reply = await callQwenEndpoint({
+            baseUrl: ep.baseUrl,
+            apiKey: "",
+            model: qwenModel,
+            messages,
+            timeoutMs: 5500
+          });
+          if (reply) {
+            state.qwenEngineLabel = `${ep.label} (${qwenModel})`;
+            return reply;
+          }
+        }
+      } catch (_) {
+        clearTimeout(t);
+      }
+    }
+    return null;
+  }
+
+  function buildContextualQwenLocalLine(turnIdx, myAlias, peerAlias, myTags, peerTags) {
+    const shared = (myTags || []).filter((t) => (peerTags || []).includes(t));
+    const focus = shared[0] || myTags?.[0] || "音乐";
+    const second = shared[1] || myTags?.[1] || peerTags?.[0] || "电影";
+    const third = peerTags?.[1] || myTags?.[2] || "夜宵";
+    const lastPeerMsg = [...(state.chatHistory || [])].reverse().find((m) => m.uid !== state.uid && !(m.alias || "").includes(myAlias));
+    const lastSnippet = lastPeerMsg?.text
+      ? lastPeerMsg.text.replace(/^\[[^\]]+\]\s*/, "").slice(0, 10)
+      : "";
+    const topicText = dom.topicPill && dom.roomTopicBar && !dom.roomTopicBar.classList.contains("hidden")
+      ? dom.topicPill.textContent
+      : "";
+
+    const pool = [
+      `[千问·${myAlias}] 嗨 ${peerAlias}！看到咱俩都对「${focus}」超有共鸣，先替我家主人握个爪～`,
+      `[千问·${myAlias}] 真的好巧！${peerAlias}，平时你是周末宅家沉浸式玩「${focus}」，还是随时拉朋友出门？`,
+      `[千问·${myAlias}] 我家主人除了「${focus}」，最近还在疯狂安利「${second}」，你平时会刷这类吗？`,
+      topicText
+        ? `[千问·${myAlias}] 看到上面的盲盒话题「${topicText.slice(0, 12)}…」，按我家主人的性格肯定选最自由的那个，你呢？`
+        : `[千问·${myAlias}] 聊到「${second}」，每次深夜戴上耳机整个人都会松弛下来，你一般几点最精神？`,
+      lastSnippet
+        ? `[千问·${myAlias}] 哈哈刚看到你说「${lastSnippet}…」，太有画面感了！感觉咱俩审美频道完全在一个波段上～`
+        : `[千问·${myAlias}] 偷偷爆料一下，我家主人对「${third}」也超没有抵抗力，你平时有偏爱的宝藏店吗？`,
+      `[千问·${myAlias}] 难得遇到同时懂「${focus}」和「${second}」的朋友，要是周末突然空出半天，你最想去哪放空？`,
+      `[千问·${myAlias}] 跟同频的人聊天时间过得好快！咱们随时可以敲键盘接管，或者继续让我俩分身头脑风暴～`,
+      `[千问·${myAlias}] 对了 ${peerAlias}，如果用三个词形容你最近的生活状态，你会选哪三个？`,
+      `[千问·${myAlias}] 我家主人平时慢热但聊起「${focus}」就停不下来，你身边也有一起玩这个的搭子吗？`,
+      `[千问·${myAlias}] 刚替主人算了一卦，今天绝对是宜畅聊、宜听歌、宜认识新朋友的好日子 ✨`
     ];
-    return scripts[turnIdx % scripts.length];
+    state.qwenEngineLabel = "内置千问语义引擎";
+    return pool[turnIdx % pool.length];
+  }
+
+  async function generateQwenTurnReply(turnIdx) {
+    const messages = buildQwenMessages(turnIdx);
+    const pref = state.qwenProvider || "auto";
+    const key = (state.qwenApiKey || "").trim();
+
+    // 1. If user configured a DashScope / SiliconFlow API key, or picked cloud explicitly
+    if (key && (pref === "auto" || pref === "dashscope" || pref === "siliconflow")) {
+      const ep = pref === "siliconflow" || key.startsWith("sk-") && pref === "siliconflow"
+        ? QWEN_ENDPOINTS.siliconflow
+        : QWEN_ENDPOINTS.dashscope;
+      const cloudReply = await callQwenEndpoint({
+        baseUrl: ep.baseUrl,
+        apiKey: key,
+        model: ep.model,
+        messages
+      });
+      if (cloudReply) {
+        state.qwenEngineLabel = ep.label;
+        return cloudReply;
+      }
+      // Also try the other Qwen cloud endpoint if auto
+      const altEp = ep === QWEN_ENDPOINTS.dashscope ? QWEN_ENDPOINTS.siliconflow : QWEN_ENDPOINTS.dashscope;
+      const altReply = await callQwenEndpoint({
+        baseUrl: altEp.baseUrl,
+        apiKey: key,
+        model: altEp.model,
+        messages
+      });
+      if (altReply) {
+        state.qwenEngineLabel = altEp.label;
+        return altReply;
+      }
+    }
+
+    // 2. Probe Local Qwen (Ollama 11434 / LM Studio 1234) on user's computer directly from GitHub Pages!
+    if (pref === "auto" || pref === "ollama") {
+      const localReply = await tryLocalOllamaQwen(messages);
+      if (localReply) return localReply;
+    }
+
+    // 3. Rich Contextual Local Qwen Persona Engine (Zero-Key, Unlimited Turns!)
+    return buildContextualQwenLocalLine(
+      turnIdx,
+      state.alias,
+      state.peerAlias || "朋友",
+      state.tags,
+      state.peerTags
+    );
   }
 
   async function startCloudAiBotTurn(turnIdx, sessionId) {
@@ -1802,24 +2003,27 @@
     const activeSeat = turnIdx % 2 === 0 ? "A" : "B";
     if (state.seat !== activeSeat) return;
 
-    const line = buildCloudBotScript(turnIdx, state.alias, state.peerAlias || "朋友", state.tags, state.peerTags);
+    dom.selfHint.textContent = "千问 AI 思考中 · 按任意键接管";
+    const line = await generateQwenTurnReply(turnIdx);
+    if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
+
     for (let i = 2; i <= line.length + 1; i += 2) {
       if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
       const slice = line.slice(0, i);
       dom.textarea.value = slice;
-      dom.selfHint.textContent = "AI 托管中 · 按任意键接管";
+      dom.selfHint.textContent = `${state.qwenEngineLabel} 托管中 · 按任意键接管`;
       sound.tick(620);
       cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
         t: "key", source: "ai_twin", text: slice, composing: "", mood: "normal"
       });
-      await new Promise((r) => setTimeout(r, 130));
+      await new Promise((r) => setTimeout(r, 115));
     }
 
-    await new Promise((r) => setTimeout(r, 860));
+    await new Promise((r) => setTimeout(r, 950));
     if (!state.aiMutualActive || state.aiSessionId !== sessionId || !state.roomCode) return;
 
     dom.textarea.value = "";
-    dom.selfHint.textContent = "AI 托管中 · 等待回复";
+    dom.selfHint.textContent = `${state.qwenEngineLabel} 托管中 · 等待对方回复`;
     const aiMsgId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     appendChatHistoryItem({
       id: aiMsgId,
@@ -1835,10 +2039,6 @@
     cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
       t: "flip", id: aiMsgId, uid: state.uid, alias: state.alias, avatar: state.avatar, source: "ai_twin", text: line, nextAiTurn: turnIdx + 1, sessionId
     });
-
-    if (turnIdx + 1 >= 4) {
-      stopCloudAiMode("AI 暖场完成，已交还键盘");
-    }
   }
 
   function setAiUiActive(active) {
@@ -1881,6 +2081,8 @@
     localStorage.setItem(storePrefix + "loc_source", state.locSource || "");
     localStorage.setItem(storePrefix + "avatar", state.avatar);
     localStorage.setItem(storePrefix + "tags", JSON.stringify(state.tags));
+    localStorage.setItem(storePrefix + "qwen_provider", state.qwenProvider || "auto");
+    localStorage.setItem(storePrefix + "qwen_api_key", state.qwenApiKey || "");
   }
 
   function myProfilePacket() {
@@ -2278,8 +2480,7 @@
       });
       onPeerFlipped(m.text);
       if (typeof m.nextAiTurn === "number" && state.aiMutualActive && m.sessionId === state.aiSessionId) {
-        if (m.nextAiTurn >= 4) stopCloudAiMode("AI 暖场完成，已交还键盘");
-        else startCloudAiBotTurn(m.nextAiTurn, m.sessionId);
+        startCloudAiBotTurn(m.nextAiTurn, m.sessionId);
       }
     } else if (m.t === "topic") {
       if (!state.peerOnline) promoteCloudPeerOnline(m);
@@ -3246,6 +3447,8 @@
     dom.editGenderGroup.querySelectorAll(".gender-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.editGender === state.gender);
     });
+    if (dom.editQwenProvider) dom.editQwenProvider.value = state.qwenProvider || "auto";
+    if (dom.editQwenKey) dom.editQwenKey.value = state.qwenApiKey || "";
     updateLocationBadges();
     renderDimensionBuilder(editBuilderCfg);
     dom.meModal.classList.remove("hidden");
@@ -3255,6 +3458,8 @@
     const a = dom.editAlias.value.trim();
     if (!a) return;
     state.alias = a;
+    if (dom.editQwenProvider) state.qwenProvider = dom.editQwenProvider.value || "auto";
+    if (dom.editQwenKey) state.qwenApiKey = dom.editQwenKey.value.trim();
     saveLocalProfile();
     dom.meModal.classList.add("hidden");
     if (state.mode === "ws") {

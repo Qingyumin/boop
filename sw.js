@@ -1,4 +1,4 @@
-const CACHE_NAME = "boop-v8.7.2-shell";
+const CACHE_NAME = "boop-v8.7.3-shell";
 const SHELL_FILES = ["./", "./index.html", "./style.css", "./distance-engine.js", "./app.js", "./icon.svg", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
