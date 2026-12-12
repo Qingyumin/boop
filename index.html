@@ -175,6 +175,7 @@
         <button id="btn-quick-match" type="button" class="btn-primary" style="height:46px;">
           <span id="match-label">寻觅最契合</span>
         </button>
+        <button id="btn-lobby-ai-solo" type="button" class="btn-ghost" style="height:46px;">✨ 灵感搭子</button>
         <button id="btn-open-room-sheet" type="button" class="btn-ghost" style="height:46px;">房间号</button>
       </footer>
     </section>
@@ -234,6 +235,11 @@
             <span id="ai-peer-badge" class="ai-live-badge hidden">AI 托管中</span>
             <span id="peer-state-tag" class="peer-foot-tag hidden">正在回删</span>
           </div>
+
+          <div id="duet-input-row" class="duet-input-row hidden">
+            <input id="duet-input" class="duet-input" type="text" maxlength="280" placeholder="作为对方实时输入..." />
+            <button id="btn-duet-flip" type="button" class="duet-flip-btn">翻篇</button>
+          </div>
         </div>
 
         <!-- MODE B: WeChat-Style Retained Chat History Stream + Live Typing Preview -->
@@ -257,8 +263,10 @@
           <div class="honk-controls">
             <div class="ctrl-group">
               <button id="btn-topic" type="button" class="ctrl-pill">换话题</button>
-              <button id="btn-ai" type="button" class="ctrl-pill">AI 托管</button>
+              <button id="btn-ai" type="button" class="ctrl-pill">AI 陪聊</button>
+              <button id="btn-duet" type="button" class="ctrl-pill" title="同一部手机双人面对面对噗">双人同屏</button>
               <button id="btn-nudge" type="button" class="ctrl-pill">戳一戳</button>
+              <button id="btn-poster" type="button" class="ctrl-pill">纪念卡</button>
             </div>
 
             <div class="quick-emoji-dock" aria-label="快捷互动">
@@ -435,6 +443,27 @@
           <button id="btn-ai-decline" type="button" class="btn-ghost">暂不</button>
           <button id="btn-ai-accept" type="button" class="btn-primary" style="height:44px;">开启</button>
         </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         MODAL 5: RESONANCE SOUVENIR POSTER CARD (噗噗共鸣纪念卡)
+         ================================================================= -->
+    <div id="poster-modal" class="modal-mask center hidden">
+      <div class="poster-sheet">
+        <div class="sheet-head">
+          <span class="sheet-title">噗噗共鸣纪念卡</span>
+          <button id="btn-close-poster" type="button" class="pill pill-sm">关闭</button>
+        </div>
+        <div class="poster-preview-wrap">
+          <canvas id="poster-canvas" width="720" height="960" class="poster-canvas"></canvas>
+        </div>
+        <div class="poster-actions">
+          <button id="btn-save-poster" type="button" class="btn-primary" style="width:100%;height:42px;font-size:13.5px;">保存纪念卡图片</button>
+          <button id="btn-copy-quote" type="button" class="btn-ghost" style="flex:1;height:38px;font-size:12.5px;">复制共鸣金句</button>
+          <button id="btn-rerender-poster" type="button" class="btn-ghost" style="flex:1;height:38px;font-size:12.5px;">换套版式配色</button>
+        </div>
+        <div class="poster-tip">支持一键保存高清 PNG 至手机相册或本地</div>
       </div>
     </div>
 

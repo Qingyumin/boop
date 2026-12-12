@@ -90,11 +90,121 @@
 
   var STORAGE_MIN_CLIENT_VERSION = 9460;
   var PREF_STORAGE_KEY = "boop_xhs_prefs_v1";
+  var AI_MAX_DURATION_MS = 10 * 60 * 1000;
+  var AI_TIRED_MSG = "AI已经聊10分钟了，累了，主人你自己聊吧！";
+
+  var AI_SOUL_SKILLS = {
+    standup: {
+      name: "🎤 脱口秀解压",
+      lines: [
+        "我发现只要周一不照镜子，就不知道自己眼神有多慈祥哈哈，你今天忙不？",
+        "上班就像演没剧本的连续剧，全靠演技硬撑，你今天飙戏累不累？",
+        "刚才想早睡，结果手机死活拉着我的手不放，你也经常这样吧？",
+        "现在的精神状态就是：大事清醒，小事随缘，偶尔发疯最养生！",
+        "为什么周末像开了二倍速，工作日却像卡了PPT？太离谱了哈哈",
+        "要是明天突然白送一天带薪假，你第一件事是补觉还是出门浪？",
+        "当代人最大的自律，就是白天搬砖，晚上熬夜给自己做精神人工呼吸～",
+        "我宣布今晚谁也不聊工作，谁提KPI谁请喝奶茶！",
+        "以前总想当情绪稳定的大人，后来发现偶尔吐槽两句才最解压！",
+        "我每天的运动量：起床翻身、上班翻白眼、晚上翻手机哈哈",
+        "刚算了一卦，今晚咱俩聊天宜大笑、宜躺平、忌内耗！",
+        "说真的，人生苦短，遇到聊得来的人就得多贫两句，你平时笑点低吗？",
+        "只要我不跟自己较劲，焦虑就追不上我，你最近有啥好玩的事没？",
+        "有时候真想把闹钟捐给有需要的人，你早起困难户还是夜猫子？",
+        "生活已经够严肃了，咱们就负责把普通日子过成脱口秀现场！",
+        "你有没有那种明明很困，但舍不得结束今天的感觉？俗称报复性熬夜哈哈",
+        "成年人的快乐其实超简单：耳机一戴、宵夜一摆、跟合拍的人瞎聊！",
+        "如果快乐有开关，我觉得下班打卡那一秒绝对是总闸！",
+        "跟同频的人扯闲篇真的比喝冰美式还提神，你现在在干嘛呢？",
+        "我发现聪明人都有一个共同点：就是擅长在无聊的生活里自己找乐子～"
+      ]
+    },
+    healing: {
+      name: "🫂 情绪树洞",
+      lines: [
+        "今天忙了一天辛苦啦，进到这儿就彻底卸下防备，咱们随便聊聊。",
+        "有时候觉得累，不一定是做错了什么，只是心里的电量刚好用完了。",
+        "今晚不用当坚强的大人，不想努力也没关系，歇会儿完全不丢人。",
+        "不管今天外面有多吵，这会儿只属于你自己，深呼吸放松一下～",
+        "能感觉到你平时很顾及别人感受，但也别忘了把温柔留一份给自己呀。",
+        "心情像天气一样，偶尔下场小雨很正常，我陪你等云散开。",
+        "最近有没有哪个瞬间觉得特别疲惫，想找个树洞倒一倒？我听着呢。",
+        "把今天不痛快的事都留在这儿翻篇，明天醒来又是轻装上阵的一天。",
+        "真正的休息不是刷一下午手机，而是心里不再为没发生的事焦虑。",
+        "如果给今天的心情打个分，不管是几分，你都已经做得很棒了。",
+        "累的时候就去吃顿热乎的、洗个热水澡，身体暖了心就跟着松下来了。",
+        "不用逼自己时刻充满干劲，允许自己偶尔慢半拍，才是最好的自愈。",
+        "你看，哪怕隔着屏幕，也有人在认真听你说话，今晚一定能睡个好觉。",
+        "生活不是考试，没有标准答案，怎么让自己舒服就怎么过。",
+        "愿你今晚放下所有待办事项，只管安心做个好梦 ✨",
+        "平时遇到烦心事，你是喜欢找朋友倾诉，还是自己安静待一会儿？"
+      ]
+    },
+    philosophy: {
+      name: "🌌 心理与哲思",
+      lines: [
+        "人生不是用来赶进度的，而是用来体验的，慢一点反而看得清风景。",
+        "我越来越觉得，真正的松弛感，是把注意力从远方拉回眼前的当下。",
+        "当我们不再试图向所有人证明自己时，反而一下子获得了真正的自由。",
+        "人与人最舒服的关系，大概就是各自独立，却又能彼此照亮。",
+        "很多烦恼其实都是对未来的预支焦虑，活在当下这一秒最踏实。",
+        "叔本华说人要么庸俗要么孤独，其实两个清醒的灵魂碰杯就是第三种解法。",
+        "给生活做减法真的会上瘾，留住三两个懂你的朋友就足够丰盛了。",
+        "接纳自己的不完美，大概是成年人给自己最顶级的情绪自由。",
+        "世界越快，心越要慢。你平时有什么让自己瞬间安静下来的小习惯吗？",
+        "生命里最好的时刻，往往都是那些看似无所事事、却内心平静的瞬间。",
+        "不用羡慕别人的节奏，有人三分钟泡面，有人三小时煲汤，都各有滋味。",
+        "能在喧嚣里守住自己内心的一点秩序，就已经是很了不起的修行了。",
+        "有时候换个视角看问题，原本觉得过不去的坎，回头看全成了故事。",
+        "你觉得现在的自己，比两年前更接近理想中的状态了吗？",
+        "保持一点天真和好奇心，是对抗生活琐碎最酷的武器。",
+        "每一次真诚的对话，其实都是一场微型的精神旅行。"
+      ]
+    },
+    worklife: {
+      name: "☕ 职场与生活",
+      lines: [
+        "今天搬砖状态咋样？下班那一刻是不是感觉灵魂终于归位了哈哈",
+        "工作是做不完的，但生活是自己的，今晚打算怎么犒劳一下自己？",
+        "打工人最大的默契，就是白天认真搞钱，晚上认真享受生活！",
+        "每天应付完一堆工作消息，晚上能这样纯粹地跟朋友闲聊太治愈了。",
+        "你平时下班回家路上，是怎么快速把自己切换回生活模式的？",
+        "有时候真想暂停手头的一切，去个海边小城吹三天海风，你想去哪？",
+        "好的生活不是没有压力，而是忙完一天后，心里依然留着小期待。",
+        "职场里大家都戴着面具客套，还是这儿不用字斟句酌最轻松！",
+        "最近工作上有没有什么让你想吐槽、或者特别有成就感的小事？",
+        "不管明天有多少待办，今晚这几个小时百分之百属于你自己 ☕",
+        "如果现在不用考虑收入，你最想尝试的一份理想职业是什么？",
+        "忙里偷闲喝口热饮、聊两句闲天，这才是普通日子里的高光时刻。",
+        "我发现会休息的人往往更会生活，你周末一般是充电派还是出门派？",
+        "敬每一个认真生活又依然保留热爱的普通人，今天也超棒的！"
+      ]
+    },
+    friendship: {
+      name: "✨ 友情与正能量",
+      lines: [
+        "茫茫人海能在这儿碰上聊几句，本身就是今天超有意思的缘分 ✨",
+        "好的友情就像一阵清爽的风，不用刻意找话题，待着就觉得很舒服。",
+        "生活里最开心的事，就是随便抛个梗，对面刚好有人能秒懂！",
+        "跟你聊天一点都不紧绷，特别像认识很久的老朋友在树洞夜谈。",
+        "真正难得的不是聊了多少话，而是每一句都不用设防、发自内心。",
+        "希望今晚这段小小的对话，能给你充上满满的好心情和正能量！",
+        "高山流水遇知音，放在今天其实就是刚好你也懂我的奇奇怪怪～",
+        "如果送一句最温暖的祝福给现在的自己，你最想对自己说什么？",
+        "愿咱们不管走多远，都能遇到接得住梗、也接得住情绪的好朋友。",
+        "随时可以敲键盘亲自接管深聊，或者就这么松弛地唠下去也很棒 🌟",
+        "人这辈子能遇到几个说话不累的朋友太重要了，今晚聊得超开心！",
+        "哪怕明天各自忙碌，今晚这份同频的快乐也是实打实攒下了！"
+      ]
+    }
+  };
 
   var state = {
     theme: "candy",
     playMode: "ai",
     chatStyle: "boop",
+    aiSkill: "standup",
+    aiStartedAt: Date.now(),
     personaIdx: 0,
     topicIdx: 0,
     mood: "normal",
@@ -127,6 +237,7 @@
     btnPoster: $("btn-poster"),
     playModeGroup: $("play-mode-group"),
     chatStyleGroup: $("chat-style-group"),
+    aiSkillBar: $("ai-skill-bar"),
     topicText: $("topic-text"),
     btnNextTopic: $("btn-next-topic"),
     peerCard: $("peer-card"),
@@ -471,6 +582,7 @@
       dom.duetBRow.classList.remove("hidden");
       dom.btnPersona.classList.add("hidden");
       if (dom.btnFavPeer) dom.btnFavPeer.classList.add("hidden");
+      if (dom.aiSkillBar) dom.aiSkillBar.classList.add("hidden");
       dom.peerName.textContent = "对面好友 · 座位 B";
       dom.peerLiveText.textContent = dom.duetBInput.value || "开始畅聊吧";
       dom.statusSub.textContent = "同屏面对面双人对噗 · 零网络纯本地";
@@ -478,6 +590,8 @@
       dom.duetBRow.classList.add("hidden");
       dom.btnPersona.classList.remove("hidden");
       if (dom.btnFavPeer) dom.btnFavPeer.classList.remove("hidden");
+      if (dom.aiSkillBar) dom.aiSkillBar.classList.remove("hidden");
+      state.aiStartedAt = Date.now();
       var p = PERSONAS[state.personaIdx];
       dom.peerName.textContent = p.name;
       dom.peerLiveText.textContent = p.greet;
@@ -586,9 +700,6 @@
   function appendStreamItem(author, text, isMe) {
     if (!text) return;
     state.streamItems.push({ author: author, text: text, isMe: Boolean(isMe) });
-    if (state.streamItems.length > 40) {
-      state.streamItems.shift();
-    }
     renderStreamList();
   }
 
@@ -620,19 +731,24 @@
   }
 
   function pickLocalCompanionReply(userText) {
-    var p = PERSONAS[state.personaIdx];
+    if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+      return AI_TIRED_MSG;
+    }
+    var skillMeta = AI_SOUL_SKILLS[state.aiSkill] || AI_SOUL_SKILLS.standup;
+    var pool = skillMeta.lines;
+    var used = {};
+    for (var i = 0; i < state.streamItems.length; i++) {
+      used[state.streamItems[i].text] = true;
+    }
+    if (state.lastPeerSentence) used[state.lastPeerSentence] = true;
+
     var clean = (userText || "").trim();
-    if (clean.indexOf("累") !== -1 || clean.indexOf("困") !== -1 || clean.indexOf("烦") !== -1) {
-      return "抱抱你～把烦心事敲出来翻篇吹散，今晚只管好好放松充电！";
+    var startIdx = (clean.length + state.boopCount * 3) % pool.length;
+    for (var j = 0; j < pool.length; j++) {
+      var candidate = pool[(startIdx + j) % pool.length];
+      if (!used[candidate]) return candidate;
     }
-    if (clean.indexOf("歌") !== -1 || clean.indexOf("音乐") !== -1) {
-      return "耳机一戴世界退散！这种能循环几百遍的旋律最藏着当时的心情了～";
-    }
-    if (clean.indexOf("吃") !== -1 || clean.indexOf("奶茶") !== -1 || clean.indexOf("咖啡") !== -1) {
-      return "噗哈哈说到好吃的瞬间精神了！快乐就是这么简单纯粹，干杯！";
-    }
-    var idx = (clean.length + state.boopCount) % p.replies.length;
-    return p.replies[idx];
+    return pool[startIdx];
   }
 
   function streamPeerTextCharByChar(fullReply) {
@@ -820,6 +936,28 @@
       playTone(540, 0.06, "sine");
       setChatStyle(style, false);
     });
+
+    if (dom.aiSkillBar) {
+      dom.aiSkillBar.addEventListener("click", function (e) {
+        var target = e.target;
+        while (target && target !== dom.aiSkillBar && !target.getAttribute("data-ai-skill")) {
+          target = target.parentNode;
+        }
+        if (!target || !target.getAttribute) return;
+        var sk = target.getAttribute("data-ai-skill");
+        if (!sk || !AI_SOUL_SKILLS[sk]) return;
+        ensureAudio();
+        playTone(560, 0.06, "sine");
+        state.aiSkill = sk;
+        state.aiStartedAt = Date.now();
+        var chips = dom.aiSkillBar.querySelectorAll("[data-ai-skill]");
+        for (var i = 0; i < chips.length; i++) {
+          if (chips[i].getAttribute("data-ai-skill") === sk) chips[i].classList.add("active");
+          else chips[i].classList.remove("active");
+        }
+        showToast("已切换 AI 灵魂频道：" + AI_SOUL_SKILLS[sk].name);
+      });
+    }
 
     dom.btnNextTopic.addEventListener("click", function () {
       ensureAudio();

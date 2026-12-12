@@ -8,11 +8,11 @@
   "relay": "triple-wss-mqtt-mesh",
   "downloads": {
     "androidApk": "./releases/boop-v8.6.0-android.apk",
-    "androidApkSize": "73.2 KB",
+    "androidApkSize": "97.2 KB",
     "androidPackage": "app.boop.live",
     "xhsMiniToolZip": "./releases/boop-xhs-minitool.zip",
     "xhsMiniToolVersionedZip": "./releases/boop-v8.7.0-xhs-minitool.zip",
-    "xhsMiniToolSize": "20.4 KB",
+    "xhsMiniToolSize": "21.9 KB",
     "webBundleZip": "./releases/boop-v8.7.0-web-bundle.zip",
     "xhsMiniToolPreview": "./xhs-minitool/index.html",
     "xhsPostMarkdown": "./xhs-launch/xiaohongshu-post.md",

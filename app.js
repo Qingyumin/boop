@@ -982,6 +982,9 @@
     peerAlias: "",
     peerAvatar: "av_astro",
     peerTags: [],
+    soloAiPeer: false,
+    duetMode: false,
+    posterStyleIdx: 0,
     aiMyConsent: false,
     aiMutualActive: false,
     aiSessionId: 0,
@@ -1065,6 +1068,7 @@
     btnTabFav: $("btn-tab-fav"),
     btnQuickMatch: $("btn-quick-match"),
     matchLabel: $("match-label"),
+    btnLobbyAiSolo: $("btn-lobby-ai-solo"),
     btnOpenRoomSheet: $("btn-open-room-sheet"),
     // Room
     btnLeave: $("btn-leave"),
@@ -1085,6 +1089,9 @@
     peerIme: $("peer-ime"),
     peerCaret: $("peer-caret"),
     peerStateTag: $("peer-state-tag"),
+    duetInputRow: $("duet-input-row"),
+    duetInput: $("duet-input"),
+    btnDuetFlip: $("btn-duet-flip"),
     chatStreamBox: $("chat-stream-box"),
     chatStreamCount: $("chat-stream-count"),
     btnClearHistory: $("btn-clear-history"),
@@ -1095,7 +1102,9 @@
     chatLiveIme: $("chat-live-ime"),
     btnTopic: $("btn-topic"),
     btnAi: $("btn-ai"),
+    btnDuet: $("btn-duet"),
     btnNudge: $("btn-nudge"),
+    btnPoster: $("btn-poster"),
     reactionTray: $("reaction-tray"),
     btnMoreEmoji: $("btn-more-emoji"),
     emojiDrawer: $("emoji-drawer"),
@@ -1142,6 +1151,12 @@
     aiInviteTitle: $("ai-invite-title"),
     btnAiAccept: $("btn-ai-accept"),
     btnAiDecline: $("btn-ai-decline"),
+    posterModal: $("poster-modal"),
+    posterCanvas: $("poster-canvas"),
+    btnClosePoster: $("btn-close-poster"),
+    btnSavePoster: $("btn-save-poster"),
+    btnCopyQuote: $("btn-copy-quote"),
+    btnRerenderPoster: $("btn-rerender-poster"),
     toast: $("toast")
   };
 
@@ -2227,9 +2242,9 @@
       state.aiStartedAt = Date.now();
       if (state.aiTimerHandle) clearTimeout(state.aiTimerHandle);
       state.aiTimerHandle = setTimeout(() => {
-        if (state.aiMutualActive) {
+        if (state.aiMutualActive || state.soloAiPeer) {
           stopCloudAiMode(AI_TIRED_MSG);
-          if (state.roomCode) {
+          if (state.roomCode && !state.soloAiPeer) {
             cloudPub(`${CLOUD_ROOM_PREFIX}${state.roomCode}`, {
               t: "ai_stop",
               reason: AI_TIRED_MSG
@@ -2244,21 +2259,133 @@
         state.aiTimerHandle = null;
       }
     }
-    dom.btnAi.classList.toggle("active", active || state.aiMyConsent);
-    dom.btnAi.textContent = active ? "停止托管" : state.aiMyConsent ? "等待接受..." : "AI 托管";
-    dom.aiPeerBadge.classList.toggle("hidden", !active);
-    if (dom.aiSkillBar) dom.aiSkillBar.classList.toggle("hidden", !(active || state.aiMyConsent));
-    if (!active) dom.selfHint.textContent = `${dom.textarea.value.length} / 280`;
+    const isAiRunning = Boolean(active || state.aiMyConsent || state.soloAiPeer);
+    dom.btnAi.classList.toggle("active", isAiRunning);
+    dom.btnAi.textContent = state.soloAiPeer ? "停止陪聊" : active ? "停止托管" : state.aiMyConsent ? "等待接受..." : "AI 陪聊";
+    dom.aiPeerBadge.textContent = state.soloAiPeer ? "灵感搭子陪聊中" : "AI 托管中";
+    dom.aiPeerBadge.classList.toggle("hidden", !(active || state.soloAiPeer));
+    if (dom.aiSkillBar) dom.aiSkillBar.classList.toggle("hidden", !isAiRunning);
+    if (!active && !state.soloAiPeer) dom.selfHint.textContent = `${dom.textarea.value.length} / 280`;
   }
 
   function stopCloudAiMode(reasonText = "") {
     state.aiSessionId++;
     state.aiMyConsent = false;
+    if (state.soloAiPeer) {
+      state.soloAiPeer = false;
+    }
     setAiUiActive(false);
     dom.aiInviteModal.classList.add("hidden");
     if (reasonText) {
       dom.selfHint.textContent = reasonText;
       toast(reasonText);
+    }
+  }
+
+  async function triggerSoloAiPeerReply(userSentence = "") {
+    if (!state.soloAiPeer || !state.roomCode) return;
+    const sessionId = state.aiSessionId;
+    if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+      stopCloudAiMode(AI_TIRED_MSG);
+      return;
+    }
+    setPeerPlaceholder("灵感搭子正在斟酌回复...");
+    await new Promise((r) => setTimeout(r, 380));
+    if (!state.soloAiPeer || state.aiSessionId !== sessionId) return;
+
+    const turnIdx = (state.chatHistory ? state.chatHistory.length : 0) + 1;
+    const line = await generateQwenTurnReply(turnIdx);
+    if (!state.soloAiPeer || state.aiSessionId !== sessionId) return;
+    if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+      stopCloudAiMode(AI_TIRED_MSG);
+      return;
+    }
+
+    for (let i = 2; i <= line.length + 1; i += 2) {
+      if (!state.soloAiPeer || state.aiSessionId !== sessionId) return;
+      if (state.aiStartedAt && Date.now() - state.aiStartedAt >= AI_MAX_DURATION_MS) {
+        stopCloudAiMode(AI_TIRED_MSG);
+        return;
+      }
+      const slice = line.slice(0, i);
+      renderPeerLiveFrame({
+        text: slice,
+        composing: "",
+        isBackspace: false,
+        mood: "normal",
+        source: "ai_twin"
+      });
+      await new Promise((r) => setTimeout(r, 75));
+    }
+
+    await new Promise((r) => setTimeout(r, 520));
+    if (!state.soloAiPeer || state.aiSessionId !== sessionId) return;
+
+    const aiMsgId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    appendChatHistoryItem({
+      id: aiMsgId,
+      seat: state.seat === "A" ? "B" : "A",
+      uid: "ai_solo_companion",
+      alias: state.peerAlias || "噗噗灵感搭子",
+      avatar: state.peerAvatar || "av_astro",
+      mood: "normal",
+      source: "ai_twin",
+      text: line,
+      at: Date.now()
+    });
+    dom.ghostLine.textContent = line;
+    dom.ghostLine.classList.remove("hidden");
+    dom.peerWordsWrap.classList.remove("muted");
+    dom.peerWords.textContent = line;
+    dom.peerIme.classList.add("hidden");
+    dom.peerCaret.classList.add("hidden");
+    if (dom.chatLivePreview) dom.chatLivePreview.classList.add("hidden");
+    sound.chime();
+  }
+
+  function startSoloAiCompanionMode(openRoomIfNeeded = false) {
+    sound.ensure();
+    if (openRoomIfNeeded && !state.roomCode) {
+      const code = "A" + Math.floor(100 + Math.random() * 900);
+      joinCloudRoom(code, "A", "噗噗灵感搭子", ["脱口秀解压", "情绪树洞", "灵魂共鸣"], "av_astro", state.prefChatMode || "boop");
+    }
+    state.soloAiPeer = true;
+    state.duetMode = false;
+    if (dom.duetInputRow) dom.duetInputRow.classList.add("hidden");
+    if (dom.btnDuet) dom.btnDuet.classList.remove("active");
+    state.peerOnline = true;
+    if (!state.peerAlias || state.peerAlias === "等待加入" || state.peerAlias === "同屏好友") {
+      state.peerAlias = "噗噗灵感搭子";
+    }
+    state.peerAvatar = state.peerAvatar || "av_astro";
+    state.aiSessionId = Date.now();
+    updatePeerHeader();
+    setAiUiActive(true);
+    const meta = getActiveSkillMeta();
+    toast(`✨ 灵感搭子已上线（${meta.name}），敲字翻篇即可实时对聊`);
+    triggerSoloAiPeerReply("");
+  }
+
+  function toggleDuetMode() {
+    sound.ensure();
+    sound.tick(560);
+    state.duetMode = !state.duetMode;
+    if (dom.btnDuet) dom.btnDuet.classList.toggle("active", state.duetMode);
+    if (dom.duetInputRow) dom.duetInputRow.classList.toggle("hidden", !state.duetMode);
+    if (state.duetMode) {
+      if (state.soloAiPeer) {
+        stopCloudAiMode();
+      }
+      state.peerOnline = true;
+      if (!state.peerAlias || state.peerAlias === "等待加入" || state.peerAlias === "噗噗灵感搭子") {
+        state.peerAlias = "同屏好友";
+      }
+      updatePeerHeader();
+      setPeerPlaceholder("同屏双人模式已开启，上方输入代表对方");
+      if (dom.duetInput) dom.duetInput.focus();
+      toast("已开启同屏双人对噗，一部手机也能面对面玩");
+    } else {
+      toast("已关闭同屏双人输入栏");
     }
   }
 
@@ -2572,7 +2699,16 @@
   }
 
   function promoteCloudPeerOnline(m) {
-    const wasOffline = !state.peerOnline;
+    const wasOffline = !state.peerOnline || state.soloAiPeer || state.duetMode;
+    if (state.soloAiPeer) {
+      state.soloAiPeer = false;
+      setAiUiActive(false);
+    }
+    if (state.duetMode) {
+      state.duetMode = false;
+      if (dom.btnDuet) dom.btnDuet.classList.remove("active");
+      if (dom.duetInputRow) dom.duetInputRow.classList.add("hidden");
+    }
     state.peerOnline = true;
     if (m._from) state.peerUid = m._from;
     if (m.alias) state.peerAlias = m.alias;
@@ -3298,8 +3434,11 @@
       dom.peopleList.innerHTML = `
         <div class="solo-card">
           <h2>暂无在线伙伴</h2>
-          <p>分享链接邀朋友一起进来</p>
-          <button type="button" class="btn-ghost" id="btn-copy-lobby-link">复制邀请链接</button>
+          <p>一键召唤 AI 灵感搭子陪聊，或复制邀请链接邀朋友进来</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+            <button type="button" class="btn-primary" id="btn-solo-ai-companion" style="height:40px;padding:0 16px;font-size:13px;">✨ 开启 AI 灵感搭子</button>
+            <button type="button" class="btn-ghost" id="btn-copy-lobby-link" style="height:40px;padding:0 16px;font-size:13px;">复制邀请链接</button>
+          </div>
         </div>
       `;
     } else {
@@ -3467,6 +3606,12 @@
   });
 
   dom.vLobby.addEventListener("click", (e) => {
+    const soloAiBtn = e.target.closest("#btn-solo-ai-companion");
+    if (soloAiBtn) {
+      startSoloAiCompanionMode(true);
+      return;
+    }
+
     const copyBtn = e.target.closest("#btn-copy-lobby-link");
     if (copyBtn) {
       navigator.clipboard?.writeText(state.shareUrl).catch(() => {});
@@ -3702,6 +3847,12 @@
     toast("名片已保存");
   });
 
+  if (dom.btnLobbyAiSolo) {
+    dom.btnLobbyAiSolo.addEventListener("click", () => {
+      startSoloAiCompanionMode(true);
+    });
+  }
+
   // Private Room Sheet
   dom.btnOpenRoomSheet.addEventListener("click", () => dom.roomModal.classList.remove("hidden"));
   dom.btnCloseRoomModal.addEventListener("click", () => dom.roomModal.classList.add("hidden"));
@@ -3827,6 +3978,9 @@
     state.lastVal = "";
     dom.selfHint.textContent = "0 / 280";
     dom.textarea.focus();
+    if (state.soloAiPeer) {
+      triggerSoloAiPeerReply(line);
+    }
   }
 
   dom.btnFlip.addEventListener("click", flipBubble);
@@ -3858,11 +4012,15 @@
     }
   });
 
-  // Mutual AI Bot Handover
+  // Mutual AI Bot Handover & Solo AI Companion Mode
   dom.btnAi.addEventListener("click", () => {
     sound.ensure();
-    if (!state.peerOnline) {
-      toast("等对方进入房间即可开启 AI 托管");
+    if (state.soloAiPeer) {
+      stopCloudAiMode("已停止灵感搭子陪聊");
+      return;
+    }
+    if (!state.peerOnline || state.duetMode) {
+      startSoloAiCompanionMode(false);
       return;
     }
     if (state.mode === "ws") {
@@ -3880,6 +4038,249 @@
       }
     }
   });
+
+  if (dom.btnDuet) {
+    dom.btnDuet.addEventListener("click", toggleDuetMode);
+  }
+  if (dom.duetInput) {
+    dom.duetInput.addEventListener("input", () => {
+      sound.ensure();
+      const val = dom.duetInput.value;
+      renderPeerLiveFrame({
+        text: val,
+        composing: "",
+        isBackspace: false,
+        mood: "normal",
+        source: "human"
+      });
+    });
+    dom.duetInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        dom.btnDuetFlip?.click();
+      }
+    });
+  }
+  if (dom.btnDuetFlip) {
+    dom.btnDuetFlip.addEventListener("click", () => {
+      const val = (dom.duetInput?.value || "").trim();
+      if (!val) {
+        dom.duetInput?.focus();
+        return;
+      }
+      sound.chime();
+      const peerSeat = state.seat === "A" ? "B" : "A";
+      appendChatHistoryItem({
+        id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        seat: peerSeat,
+        uid: "duet_peer",
+        alias: state.peerAlias || "同屏好友",
+        avatar: state.peerAvatar || "av_astro",
+        mood: "normal",
+        source: "human",
+        text: val,
+        at: Date.now()
+      });
+      onPeerFlipped(val);
+      if (dom.duetInput) dom.duetInput.value = "";
+    });
+  }
+
+  // Resonance Souvenir Poster Card (噗噗共鸣纪念卡)
+  function wrapPosterLines(ctx, text, maxWidth, maxLines) {
+    const raw = String(text || "");
+    const lines = [];
+    let cur = "";
+    for (let i = 0; i < raw.length; i++) {
+      const test = cur + raw[i];
+      if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
+        lines.push(cur);
+        cur = raw[i];
+        if (lines.length >= maxLines) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
+  }
+
+  function posterRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function getLatestPosterQuotes() {
+    let myQuote = (dom.textarea?.value || "").trim();
+    let peerQuote = "";
+    const hist = Array.isArray(state.chatHistory) ? state.chatHistory : [];
+    for (let i = hist.length - 1; i >= 0; i--) {
+      const item = hist[i];
+      if (!item || !item.text) continue;
+      const isMine = (item.uid && item.uid === state.uid) || (item.seat && item.seat === state.seat);
+      if (isMine && !myQuote) myQuote = item.text;
+      if (!isMine && !peerQuote) peerQuote = item.text;
+      if (myQuote && peerQuote) break;
+    }
+    if (!peerQuote) {
+      const rawPeer = (dom.peerWords?.textContent || "").trim();
+      const ghost = (dom.ghostLine?.textContent || "").trim();
+      peerQuote = (!dom.peerWordsWrap?.classList.contains("muted") && rawPeer) ? rawPeer : (ghost || "敲下第一个字，对方那边就实时跳出来啦～");
+    }
+    if (!myQuote) {
+      myQuote = "不用按发送键，每个字都在实时跳动 ✨";
+    }
+    return { myQuote, peerQuote };
+  }
+
+  function renderPosterCanvas() {
+    const cvs = dom.posterCanvas;
+    if (!cvs) return;
+    const ctx = cvs.getContext("2d");
+    if (!ctx) return;
+
+    const palettes = [
+      { bg: "#101015", cardBg: "#1A1A23", accent: "#D4F872", badgeInk: "#0E1204", inkMain: "#F5F5F7", inkSub: "#9A9AA8" },
+      { bg: "#FFF2F7", cardBg: "#FFFFFF", accent: "#FF5D9E", badgeInk: "#FFFFFF", inkMain: "#221C20", inkSub: "#6E656B" },
+      { bg: "#ECFAF8", cardBg: "#FFFFFF", accent: "#0EA5A0", badgeInk: "#FFFFFF", inkMain: "#162625", inkSub: "#5C7472" },
+      { bg: "#EAE6DF", cardBg: "#FFFFFF", accent: "#6E8277", badgeInk: "#FFFFFF", inkMain: "#252320", inkSub: "#716C65" }
+    ];
+    const themeMap = { obsidian: 0, candy: 1, soda: 2, morandi: 3, sunset: 0 };
+    const baseIdx = themeMap[state.theme] ?? 0;
+    const pal = palettes[(baseIdx + (state.posterStyleIdx || 0)) % palettes.length];
+
+    const W = 720;
+    const H = 960;
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = pal.accent;
+    posterRoundRect(ctx, 48, 52, 248, 46, 23);
+    ctx.fill();
+    ctx.fillStyle = pal.badgeInk;
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText("Boop 噗噗 · 共鸣纪念卡", 70, 82);
+
+    ctx.fillStyle = pal.inkSub;
+    ctx.font = "20px sans-serif";
+    ctx.fillText(`房间 #${state.roomCode || "LIVE"} · 零发送键树洞`, 420, 82);
+
+    ctx.fillStyle = pal.cardBg;
+    posterRoundRect(ctx, 48, 128, 624, 126, 26);
+    ctx.fill();
+    ctx.fillStyle = pal.accent;
+    ctx.font = "bold 20px sans-serif";
+    const skillMeta = getActiveSkillMeta();
+    ctx.fillText(`破冰话题 · ${skillMeta.icon} ${skillMeta.name}`, 80, 168);
+    ctx.fillStyle = pal.inkMain;
+    ctx.font = "23px sans-serif";
+    const currentTopic = (dom.topicPill?.textContent || "").trim() || TOPICS[0];
+    const topicLines = wrapPosterLines(ctx, currentTopic, 560, 2);
+    for (let t = 0; t < topicLines.length; t++) {
+      ctx.fillText(topicLines[t], 80, 206 + t * 32);
+    }
+
+    const { myQuote, peerQuote } = getLatestPosterQuotes();
+
+    ctx.fillStyle = pal.cardBg;
+    posterRoundRect(ctx, 48, 282, 624, 240, 32);
+    ctx.fill();
+    ctx.fillStyle = pal.inkSub;
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText(state.peerAlias || "同频搭子", 82, 328);
+    ctx.fillStyle = pal.inkMain;
+    ctx.font = "bold 27px sans-serif";
+    const pLines = wrapPosterLines(ctx, peerQuote, 556, 4);
+    for (let i = 0; i < pLines.length; i++) {
+      ctx.fillText(pLines[i], 82, 378 + i * 38);
+    }
+
+    ctx.fillStyle = pal.cardBg;
+    posterRoundRect(ctx, 48, 550, 624, 240, 32);
+    ctx.fill();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = pal.accent;
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText(`${state.alias || "我"} · 实时敲字瞬间`, 82, 596);
+    ctx.fillStyle = pal.inkMain;
+    ctx.font = "bold 27px sans-serif";
+    const mLines = wrapPosterLines(ctx, myQuote, 556, 4);
+    for (let m = 0; m < mLines.length; m++) {
+      ctx.fillText(mLines[m], 82, 646 + m * 38);
+    }
+
+    const totalCount = Math.max(1, (state.chatHistory ? state.chatHistory.length : 0));
+    ctx.fillStyle = pal.inkSub;
+    ctx.font = "20px sans-serif";
+    ctx.fillText(`本局共鸣互动 ${totalCount} 句 · 纯本地零隐私采集生成`, 48, 864);
+    ctx.fillStyle = pal.inkMain;
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText("Boop 噗噗 · 每个字都不用等发送键", 48, 904);
+  }
+
+  if (dom.btnPoster && dom.posterModal) {
+    dom.btnPoster.addEventListener("click", () => {
+      sound.ensure();
+      sound.chime();
+      renderPosterCanvas();
+      dom.posterModal.classList.remove("hidden");
+    });
+  }
+  if (dom.btnClosePoster && dom.posterModal) {
+    dom.btnClosePoster.addEventListener("click", () => {
+      dom.posterModal.classList.add("hidden");
+    });
+    dom.posterModal.addEventListener("click", (e) => {
+      if (e.target === dom.posterModal) dom.posterModal.classList.add("hidden");
+    });
+  }
+  if (dom.btnRerenderPoster) {
+    dom.btnRerenderPoster.addEventListener("click", () => {
+      sound.tick(580);
+      state.posterStyleIdx = ((state.posterStyleIdx || 0) + 1) % 4;
+      renderPosterCanvas();
+      toast("已切换纪念卡配色版式");
+    });
+  }
+  if (dom.btnCopyQuote) {
+    dom.btnCopyQuote.addEventListener("click", () => {
+      const { myQuote, peerQuote } = getLatestPosterQuotes();
+      const text = `【Boop 噗噗共鸣卡】\n${state.peerAlias || "搭子"}：${peerQuote}\n${state.alias || "我"}：${myQuote}`;
+      navigator.clipboard?.writeText(text).catch(() => {});
+      toast("已复制共鸣金句");
+    });
+  }
+  if (dom.btnSavePoster) {
+    dom.btnSavePoster.addEventListener("click", () => {
+      renderPosterCanvas();
+      const dataUrl = dom.posterCanvas.toDataURL("image/png");
+      const fileName = `Boop-噗噗共鸣纪念卡-${Date.now()}.png`;
+      if (window.BoopAndroid && typeof window.BoopAndroid.savePosterPng === "function") {
+        const ok = window.BoopAndroid.savePosterPng(dataUrl, fileName);
+        if (ok) {
+          toast("纪念卡已保存至手机相册 Pictures/Boop");
+        } else {
+          toast("保存纪念卡失败，请重试");
+        }
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast("已下载噗噗共鸣纪念卡 PNG");
+    });
+  }
 
   dom.btnAiAccept.addEventListener("click", () => {
     sound.ensure();
@@ -3965,6 +4366,10 @@
   // Explicit Exit Room Button
   function leaveCurrentRoom(fromPeerLeave = false) {
     stopCloudAiMode();
+    state.duetMode = false;
+    if (dom.btnDuet) dom.btnDuet.classList.remove("active");
+    if (dom.duetInputRow) dom.duetInputRow.classList.add("hidden");
+    if (dom.posterModal) dom.posterModal.classList.add("hidden");
     clearInterval(state.cloudRoomHeartbeat);
     fx.clear();
     if (state.mode === "ws") {
@@ -4031,6 +4436,10 @@
 
   // Native Android Hardware Back Hook: returns true if an overlay/drawer/room was closed cleanly
   window.__boopHandleBack = function () {
+    if (dom.posterModal && !dom.posterModal.classList.contains("hidden")) {
+      dom.posterModal.classList.add("hidden");
+      return true;
+    }
     if (dom.emojiDrawer && !dom.emojiDrawer.classList.contains("hidden")) {
       dom.emojiDrawer.classList.add("hidden");
       if (dom.btnMoreEmoji) {

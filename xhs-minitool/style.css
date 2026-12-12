@@ -317,6 +317,43 @@ textarea {
   color: var(--accent-ink);
 }
 
+/* AI Soul Skill Strip */
+.ai-skill-strip {
+  padding: 0 14px 8px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.ai-skill-strip::-webkit-scrollbar {
+  display: none;
+}
+.skill-chip {
+  height: 26px;
+  padding: 0 10px;
+  margin-right: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.skill-chip:last-child {
+  margin-right: 0;
+}
+.skill-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
 /* Topic Icebreaker Bar */
 .topic-bar {
   margin: 0 14px 8px;
